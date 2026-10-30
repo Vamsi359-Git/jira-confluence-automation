@@ -117,7 +117,7 @@ Each entry below is an instruction file with a one-line description. Optional su
 - Include practical examples when necessary, but keep them minimal.
 - Structure: bullet points with sub-bullets using `+` when needed.
 - Avoid long explanations - focus on what to do, not why
-- Look at existing files like `create-tool.agent.md`, `create-instruction.agent.md` for style reference.
+- Look at existing files like `create-status-report.agent.md`, `implement-export-patterns.agent.md` for style reference.
 - Use English for instruction content, respond in user's language.
 - Test practical examples before including them.
 - Keep file focused on one topic or workflow.
@@ -171,7 +171,7 @@ Each entry below is an instruction file with a one-line description. Optional su
 ## VSCode + GitHub Copilot
 
 - You can identify this case by `.github` folder inside your workspace.
-- Add new file to the `./.github/prompts/` with name `to-[name].prompt.md` and the line we added to `main.agent.md` as reference to instruction file using platform-specific syntax as in example bellow: 
+- Add new file to the `./.github/prompts/` with name `to-[name].prompt.md` and the line we added to `main.agent.md` as reference to instruction file using platform-specific syntax as in example below: 
 ```markdown
 ---
 agent: agent
@@ -186,6 +186,8 @@ agent: agent
 - You should reload it in **every prompt** to get the latest instructions - because of the dynamic nature of the project. 
 ```
 - The settings file `.vscode/settings.json` should contain:
+  + If the file already exists, merge these keys into it. Never overwrite existing settings.
+  + Ask the user before enabling `chat.mcp.access` and `chat.agent.maxRequests`, because they widen what the agent may do.
   + Enable instruction and MCP files usage:
   ```
     "github.copilot.chat.codeGeneration.useInstructionFiles": true,
@@ -201,8 +203,6 @@ agent: agent
 ## Cursor
 
 - You can identify this case by `.cursor` folder inside your workspace.
-
-- You can identify this case by `.cursor` folder inside your workspace.
 - Add new file to the `./.cursor/rules/` with name `to-[name].mdc` and reference to instruction file using Cursor-specific syntax:
 ```markdown
 ---
@@ -211,7 +211,7 @@ globs:
 alwaysApply: true
 ---
 
-Follow the instructions in `./instructions/to-[name].agent.md` when you are asked to _______________.
+Follow the instructions in `./instructions/[name].agent.md` when you are asked to _______________.
 ```
 - The main rules file `.cursor/rules/mcpyrex.mdc` should contain the following:
 ```markdown
