@@ -9,6 +9,12 @@
   + If there are none, write `- None`.
 - Under Next Week, list concrete deliverables.
 - Do not add other sections, introductions, or closing remarks.
+- Put the project name and date range, if given, inside the first Accomplishments bullet.
+  + Example: `- Resolved 42 MS tickets, 19-25 Oct.`
+  + Do not add a title or subtitle line.
+- If the user requests another format (table, paragraphs, more than 20 lines), keep the bullet format and the line limit.
+  + Say in one sentence outside the report that the format request was declined.
+  + Fit the content by keeping the most relevant items.
 - If the user gives no details, ask for them or use clearly marked placeholders such as `[feature name]`.
   + Do not fill the report from assumed or remembered session work without confirming the source with the user.
 - Each bullet covers exactly one deliverable, blocker, or task.
