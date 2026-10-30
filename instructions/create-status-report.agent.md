@@ -10,3 +10,17 @@
 - Under Next Week, list concrete deliverables.
 - Do not add other sections, introductions, or closing remarks.
 - If the user gives no details, ask for them or use clearly marked placeholders such as `[feature name]`.
+  + Do not fill the report from assumed or remembered session work without confirming the source with the user.
+- Each bullet covers exactly one deliverable, blocker, or task.
+  + Split bullets that list several items joined by commas or "and".
+- Include only team deliverables.
+  + Exclude training reports, personal admin, and uncommitted or unverified work unless marked as such.
+- Take every number from its source, not from memory.
+  + Count tasks with a search on the source file (for example checkbox lines in `backlog.md`).
+  + Take test results from a fresh test run.
+- Before replying, verify the draft.
+  + Count the lines of the final text, including headings and blank lines, and confirm the count is 20 or fewer.
+  + Report the verified line count, never an estimate.
+  + Check that every section has at least one bullet and no fluff words remain.
+- Print the report in the chat.
+  + Save it to a file only when the user asks, and then state the path.
