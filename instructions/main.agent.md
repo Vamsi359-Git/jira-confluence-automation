@@ -27,3 +27,18 @@ Each entry below is an instruction file with a one-line description. Optional su
   + Keywords: compound interest, future value, interest earned, principal, annual rate, compounding
   + Target: `tools/compound_interest.py`
   + Exceptions: does not apply to simple interest, recurring contributions, or loan amortization.
+
+- [`./instructions/use-fetch-sla.agent.md`](./use-fetch-sla.agent.md) — fetch Jira Service Management SLA data per ticket to CSV with `tools/fetch_sla.py`.
+  + Keywords: SLA, sla.csv, servicedeskapi, breached, goal, elapsed, fetch SLA
+  + Target: `tools/fetch_sla.py`
+  + Exceptions: does not apply to ticket fields; needs `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN`.
+
+- [`./instructions/use-confluence-page-events.agent.md`](./use-confluence-page-events.agent.md) — derive Confluence page_created/page_edited events from version history with `tools/confluence_page_events.py`.
+  + Keywords: Confluence, page version, page_created, page_edited, confluence activity, version history
+  + Target: `tools/confluence_page_events.py`
+  + Exceptions: does not cover comments or page search; needs `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN`.
+
+- [`./instructions/use-dashboard-metrics.agent.md`](./use-dashboard-metrics.agent.md) — compute SLA compliance, created vs. resolved, open count, and per-person counts from exported CSVs with `tools/dashboard_metrics.py`.
+  + Keywords: dashboard metrics, DAX measures, SLA compliance, resolved per person, created vs resolved, open count
+  + Target: `tools/dashboard_metrics.py`
+  + Exceptions: does not fetch data; run the export first.
