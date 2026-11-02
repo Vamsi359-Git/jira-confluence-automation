@@ -22,3 +22,8 @@ Each entry below is an instruction file with a one-line description. Optional su
   + Target: `work/module03-task/**`
   + Exceptions: does not apply when creating or editing the backlog itself.
   + Status: battle-tested (executed and reviewed 2026-10-30)
+
+- [`./instructions/calculate-compound-interest.agent.md`](./calculate-compound-interest.agent.md) — calculate compound interest with `tools/compound_interest.py` (inputs, CLI invocation, result presentation).
+  + Keywords: compound interest, future value, interest earned, principal, annual rate, compounding
+  + Target: `tools/compound_interest.py`
+  + Exceptions: does not apply to simple interest, recurring contributions, or loan amortization.
