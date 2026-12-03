@@ -62,8 +62,9 @@ As an authenticated organization user, I want a shareable team view so I can und
 **Acceptance Scenarios**:
 
 1. **Given** a successful refresh, **When** an authenticated organization user opens the team view, **Then** it shows team-level aggregates for the configured date range and priority.
-2. **Given** the team view, **When** data is returned to the browser, **Then** it contains no per-person metrics or Atlassian account identifiers.
-3. **Given** the team view, **When** an authenticated organization user filters by date range or ticket priority, **Then** each compatible aggregate reflects the filter without exposing individual records; priority applies only to Jira metrics.
+2. **Given** the team view, **When** data is returned to the browser, **Then** it contains only the approved team-level metrics and no individual rows, per-person values, names, Atlassian account IDs, or source events.
+3. **Given** the team view, **When** an authenticated organization user filters by date range or ticket priority, **Then** each compatible aggregate reflects the filter and applies the approved suppression rule; priority applies only to Jira metrics.
+4. **Given** a filtered team metric cell based on fewer than five distinct contributing roster members for Confluence activity or fewer than five unique Jira issues for ticket/SLA metrics, **When** the team API returns the result, **Then** it marks the cell as suppressed without returning the metric value, contributor/issue count, SLA numerator or denominator, or constituent records.
 
 ### User Story 4 - Keep dashboard data current (Priority: P1)
 
@@ -106,7 +107,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **FR-009**: System MUST display ticket resolutions per person and Confluence page-created, page-edited, and comment activity per person only in the restricted people view. A resolved ticket MUST be attributed to the assignee recorded at its latest transition into a resolved state in Jira issue history, not to the current assignee or transition actor.
 - **FR-010**: System MUST interpret selected start and end dates as inclusive UTC calendar dates, using the timestamp interval from start-of-start-date inclusive to start-of-day-after-end-date exclusive. Ticket trends MUST use daily UTC buckets. The date filter MUST apply to created-ticket counts by `created`, resolved-ticket counts by latest `resolutiondate`, and Confluence events by activity date. SLA date filtering MUST use the ticket's `created` date as specified in FR-017. Priority MUST filter Jira ticket metrics, including current backlog, but MUST NOT filter Confluence activity. In the restricted people view, the person filter MUST match the assignee at latest resolution for ticket-throughput metrics and the event author for Confluence metrics. The team view MUST NOT provide a person filter. Current backlog MUST represent current state independent of the selected date range, while still responding to priority. All filters MUST operate within the available 90-day historical window where applicable.
 - **FR-011**: System MUST authenticate application users through organization SSO using OIDC or SAML, separately from the backend's Atlassian API authentication. The private people view and its underlying data MUST be accessible only to users authorized for the Delivery Manager role. Role authorization MUST use trusted organization identity or group information mapped by server-side configuration; the application MUST NOT trust role information supplied by browser requests.
-- **FR-012**: System MUST provide a shareable team view containing team-level aggregates only. The view MUST be accessible to authenticated organization users. A shared URL MUST NOT bypass SSO authentication or the team-view access rules.
+- **FR-012**: System MUST provide a shareable team view accessible to authenticated organization users; a shared URL MUST NOT bypass SSO authentication or access rules. The view and its data interface MUST contain only overall SLA compliance, created/resolved ticket totals and trends, current open-ticket total, and aggregate Confluence page-created, page-edited, and comment counts. They MUST NOT return individual rows, per-person values, names, Atlassian account IDs, or source events. The team view MUST NOT provide a person filter or individual-data export. For each metric cell after the applicable date and priority filters, the system MUST suppress ticket/SLA results based on fewer than five unique Jira issues and Confluence activity results with fewer than five distinct contributing roster members. A suppressed result MUST expose only a suppression state, not the underlying value, contributor/issue count, SLA numerator or denominator, or constituent records. The API MUST enforce suppression before returning data to the browser.
 - **FR-013**: System MUST label activity and throughput figures as context and MUST NOT present them as performance rankings or scores.
 - **FR-014**: System MUST NOT collect or persist Jira ticket descriptions, Confluence page bodies, or unrelated source-response fields.
 - **FR-015**: System MUST read Atlassian credentials from server-side environment variables and MUST NOT expose them to the browser, store them in application configuration, or write them to logs.
@@ -140,7 +141,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **SC-002**: For a known SLA fixture, the displayed compliance percentage and separately reported missing/incomplete measurement count match the approved denominator, multi-goal, cycle-selection, ongoing, and missing-measurement rules in FR-017.
 - **SC-003**: Repeating a successful refresh with identical fixture data leaves record counts and relationships unchanged and creates no duplicate business records.
 - **SC-004**: A simulated HTTP 429 response is retried according to `Retry-After`, and all available fixture pages are collected without silent omissions.
-- **SC-005**: Automated authorization tests show that unauthorized users receive no individual-level records, while the team view contains only approved aggregate data.
+- **SC-005**: Automated authorization and team-view tests show that unauthorized users receive no individual-level records, the team API returns only approved aggregates, and each metric cell below the FR-012 threshold is suppressed without exposing its value, contributor/issue count, SLA numerator or denominator, or constituent records.
 - **SC-006**: Stored reporting records contain none of the ticket-description or page-body fixture values.
 - **SC-007**: A failed or partial refresh does not replace the last complete dataset and is not presented as a successful current refresh.
 - **SC-008**: Date, priority, and person-filter results match the approved metric-specific fixture matrix in FR-010. Current backlog remains independent of date filtering and responds to priority filtering.
@@ -178,6 +179,12 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - Count each source-returned comment and reply once, using its original creation timestamp and author. Edits are not new events; preserve an event already collected if the comment is later deleted. Deduplicate by comment ID. Comments deleted before collection may not be available from the source.
 - Use an effective-dated roster and membership on the event date. Preserve historical events for members who later leave. Exclude events with no eligible roster match from per-person and team totals; report only their aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
 
+### T006 - Team-view privacy controls (approved 2026-12-03)
+
+- The team view may display only overall SLA compliance, created/resolved ticket totals and trends, current open-ticket total, and aggregate Confluence page-created, page-edited, and comment counts. It MUST NOT return individual rows, per-person values, names, Atlassian account IDs, source events, or individual-data exports.
+- After applicable T004 date and priority filters, suppress each ticket/SLA metric cell based on fewer than five unique Jira issues and each Confluence activity cell with fewer than five distinct contributing roster members. Suppression applies to all displayed values for the cell, including counts and SLA numerators/denominators; expose only a suppressed state, not the value or threshold basis. Enforce this in the API before returning data to the browser.
+- Retain T004 date and priority filters, with no person filter and no additional minimum-range or preset-window restriction. This cell-level rule does not add a control against inference from repeated overlapping queries.
+
 ## Assumptions
 
 - The team consists of 10 people. Only users authorized for the Delivery Manager role may access individual-level views.
@@ -192,6 +199,5 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 Resolve the following before finalizing the plan:
 
-1. Which privacy controls are required for team aggregates? (T006)
-2. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
-3. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)
+1. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
+2. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)

@@ -54,13 +54,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - The specification defines effective-dated roster attribution, preservation for members who later leave, and exclusion/aggregate diagnostics for unmapped or outside-roster authors.
   - **Outcome**: Approved rules are recorded in `spec/specification.md` under FR-004 and FR-005.
 
-- [ ] **T006** Approve team-view privacy controls.
+- [x] **T006** Approve team-view privacy controls.
   - **Description**: Define the aggregate data and disclosure controls allowed in the shareable team view.
   - **Dependencies**: None.
   - **Acceptance criteria**:
-    - The specification defines what data the team aggregate may return and display.
-    - Any required small-cell suppression, minimum group size, or filter restriction is explicit and testable.
-    - The team view cannot expose individual records or identifiers.
+    - The specification enumerates the permitted team-level metrics and prohibits individual rows, per-person values, names, account IDs, source events, and individual-data exports.
+    - The API suppresses ticket/SLA metric cells based on fewer than five unique Jira issues and Confluence activity cells with fewer than five distinct contributing roster members, after applicable date/priority filters; suppressed responses expose no underlying value or threshold basis.
+    - T004 date/priority filters remain in the team view, with no person filter or additional minimum-range/preset-window restriction.
+  - **Outcome**: The approved team-view payload, minimum group size of five, suppression behavior, and filter policy are recorded under T006 in `spec/specification.md` and in clarification finding 6.
 
 - [ ] **T007** Define refresh, freshness, and failure behavior.
   - **Description**: Approve scheduling, cross-source completeness, failure recovery, and user-visible freshness rules.
@@ -293,10 +294,10 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Description**: Deliver team-level aggregate results with approved privacy controls and no individual-level data.
   - **Dependencies**: T001, T006, T024, T026-T029.
   - **Acceptance criteria**:
-    - The API returns team aggregates only and applies approved small-cell/filter controls.
-    - Responses contain no Atlassian account IDs, display names, individual records, or per-person values.
-    - The shareable view uses only the aggregate API and supports approved date/priority filters.
-    - Automated tests verify aggregate correctness and resistance to direct individual-data access.
+    - The API returns only approved team aggregates and enforces suppression after applicable filters: ticket/SLA cells require at least five unique Jira issues, and Confluence activity cells require at least five distinct contributing roster members.
+    - Suppressed responses expose only a suppression state, with no metric value, contributor/issue count, SLA numerator or denominator, or constituent records.
+    - Responses contain no Atlassian account IDs, display names, individual records, per-person values, or source events; the team view uses only the aggregate API and supports approved date/priority filters without a person filter or individual-data export.
+    - Automated tests verify aggregate correctness, low-cell suppression, and denial of direct individual-data access.
 
 ## Phase 4: Integration and Testing
 
@@ -313,7 +314,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Dependencies**: T028, T030, T031.
   - **Acceptance criteria**:
     - Private endpoints reject unauthorized direct requests.
-    - Team-view responses and rendered output contain no individual-level data.
+    - Team-view responses and rendered output contain no individual-level data and display suppressed states without exposing low-cell values or their threshold basis.
     - Credentials and prohibited source payload fields are absent from browser bundles, stored reporting rows, and logs.
 
 - [ ] **T033** Run end-to-end acceptance and usability checks.

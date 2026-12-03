@@ -8,7 +8,7 @@
 
 ## Assessment
 
-The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, reporting-window policy, and date/filter semantics were unresolved; T001-T004 have since approved those decisions. Other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
+The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, reporting-window policy, date/filter semantics, Confluence event rules, and team-view privacy controls were unresolved; T001-T006 have since approved those decisions. Other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
 
 ## P0 - Resolve Before Implementation
 
@@ -64,7 +64,7 @@ The constitution says to keep the window at 90 days unless a reviewed specificat
 
 Removing names and Atlassian IDs does not guarantee that an aggregate is anonymous. A small team, narrow date range, priority filter, or very low count may allow a stakeholder to infer one person's activity. The current requirement prohibits individual records but does not define aggregation thresholds or suppression.
 
-**Clarify**: Decide whether small-cell suppression, minimum group sizes, filter restrictions, or another control is required before team data is considered safely shareable. Define what the team view may display and return through its data interface.
+**Resolution (T006, approved 2026-12-03)**: The team view may return only overall SLA compliance, created/resolved ticket totals and trends, current open-ticket total, and aggregate Confluence page-created, page-edited, and comment counts. It must not return individual rows, per-person values, names, Atlassian account IDs, source events, or individual-data exports. After applicable T004 date and priority filters, suppress ticket/SLA metric cells based on fewer than five unique Jira issues and Confluence activity cells with fewer than five distinct contributing roster members. A suppressed cell exposes only a suppression state, not its value, contributor/issue count, SLA numerator or denominator, or constituent records; the API enforces suppression before returning data. Retain T004 date and priority filters, with no person filter or additional minimum-range/preset-window restriction. This cell-level rule does not prevent inference from repeated overlapping queries.
 
 ## P1 - Resolve for Testable Requirements
 
@@ -184,5 +184,5 @@ The specification assumes PostgreSQL and the React dashboard replace the CSV/Pow
 2. Approve metric formulas and attribution rules (T002 approved).
 3. Define historical ticket selection, current-backlog scope, and the 90-day window (T003 approved).
 4. Define date/filter behavior (T004 approved).
-5. Resolve Confluence event counting and roster behavior (T005 approved), team-view privacy (T006), refresh behavior (T007), and configuration, retention, and migration scope (T008).
+5. Resolve Confluence event counting and roster behavior (T005 approved), team-view privacy (T006 approved), refresh behavior (T007), and configuration, retention, and migration scope (T008).
 6. Finalize any remaining measurable quality targets before implementation acceptance.
