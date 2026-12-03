@@ -18,13 +18,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - It names the permitted application roles, identifies how the Delivery Manager is authorized, and defines who may access the team view.
     - The meaning and access requirements of "shareable" are approved.
 
-- [ ] **T002** Approve ticket and SLA metric definitions.
+- [x] **T002** Approve ticket and SLA metric definitions.
   - **Description**: Record the calculation and attribution rules needed to produce testable ticket-throughput and SLA results.
   - **Dependencies**: None.
   - **Acceptance criteria**:
     - The specification defines SLA goals included, denominator, multi-goal handling, and treatment of ongoing or missing measurements.
     - It defines the person credited for a resolution and whether throughput counts unique tickets or resolution events.
     - It defines created/resolved event dates, reopened-ticket treatment, and open/resolved status rules.
+  - **Outcome**: Approved rules are recorded under T002 in `spec/specification.md`; see FR-002, FR-008, and FR-017 through FR-019.
 
 - [ ] **T003** Resolve Jira scope and reporting-window behavior.
   - **Description**: Define which Jira issues are collected for historical trends and which are needed for the current backlog.
@@ -206,10 +207,11 @@ Complete each feature slice and its acceptance tests before moving to the next. 
 - [ ] **T023** Implement Jira ticket retrieval and persistence.
   - **Story**: US1, US4.
   - **Description**: Collect Jira issues using the approved scope and persist the approved ticket fields with stable identities.
-  - **Dependencies**: T003, T012, T021, T022.
+  - **Dependencies**: T002, T003, T012, T021, T022.
   - **Acceptance criteria**:
     - Jira requests use the approved JQL and separate historical/backlog selection rules.
     - Stored ticket fields match the approved allowlist and do not contain descriptions.
+    - The assignee at the latest resolution is recovered from issue history and persisted for approved person-level attribution.
     - Stable keys prevent duplicate tickets across repeated refreshes.
     - Fixture tests cover empty results, pagination, missing assignees, unknown priorities, and older open tickets.
 
@@ -218,6 +220,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Description**: Deliver created-versus-resolved trends and current backlog from the API through the overview page.
   - **Dependencies**: T002-T004, T018, T019, T023.
   - **Acceptance criteria**:
+    - Created-versus-resolved trends use Jira's `created` and latest `resolutiondate` fields, count each issue once, and treat reopened issues as open until re-resolved.
     - Created-versus-resolved trends and current backlog match approved fixture examples.
     - Date and priority filters follow the approved filter matrix.
     - The overview handles no matching records without invalid counts or percentages.
@@ -232,14 +235,15 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Acceptance criteria**:
     - Relevant SLA measurements are retrieved and linked to their tickets.
     - Stored fields match the approved allowlist and stable keys prevent duplicates.
-    - Fixture tests cover multiple SLA goals, ongoing goals, missing records, and rate limits.
+    - When an active ongoing cycle and completed cycles coexist for a ticket/SLA, the active cycle is selected; otherwise the latest completed cycle is selected.
+    - Fixture tests cover multiple SLA goals, ongoing goals, missing or incomplete records, and rate limits.
 
 - [ ] **T026** Implement the SLA metric and overview card.
   - **Story**: US1.
   - **Description**: Calculate the approved SLA compliance measure and present it on the overview with agreed filters.
   - **Dependencies**: T002, T004, T024, T025.
   - **Acceptance criteria**:
-    - The compliance result matches approved examples, including denominator and ongoing/missing rules.
+    - The compliance result matches approved examples, including the denominator, multi-goal combination, cycle selection, ongoing/missing rules, and separate missing-data reporting.
     - Date and priority filters follow the approved filter matrix.
     - Empty or incomplete SLA data is represented according to the specification and is never presented as a valid current percentage.
 
@@ -264,7 +268,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Acceptance criteria**:
     - Only the approved Delivery Manager identity can retrieve individual-level data.
     - Direct unauthorized API requests return a denied response with no person-level payload.
-    - Ticket and Confluence counts per person match approved examples and filter behavior.
+    - Ticket resolutions are attributed to the assignee at the latest resolution, recovered from issue history; ticket and Confluence counts per person match approved examples and filter behavior.
     - Displayed counts are labeled as operational context and are not ranked or scored.
 
 - [ ] **T029** Complete private people view UI.

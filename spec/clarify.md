@@ -2,13 +2,13 @@
 
 **Reviewed**: 2026-12-03
 
-**Status**: Historical review. Finding 1 (application authorization and shareability) was resolved and recorded in the [feature specification](./specification.md); the remaining findings are open.
+**Status**: Historical review. Finding 1 was resolved by T001. Findings 2 and 3 were resolved by T002; T002 also resolved the open/resolved state mapping in Finding 4. Remaining date-filter behavior and Jira issue-selection scope are tracked by T004 and T003 respectively; other findings remain open.
 
 **Documents reviewed**: [Project constitution](./constitution.md), [feature specification](./specification.md), and the referenced [Module 08 source specification](../work/module03-task/project_spec.md) for traceability.
 
 ## Assessment
 
-The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. It is not ready for implementation planning until the access model, metric definitions, ticket-scope rules, and 90-day window behavior are resolved. Several acceptance scenarios depend on rules that are currently marked for clarification, so they cannot yet produce unambiguous expected results.
+The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model and metric definitions were unresolved; T001 and T002 have since approved those decisions. Ticket-scope rules, date/filter semantics, and other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
 
 ## P0 - Resolve Before Implementation
 
@@ -26,7 +26,9 @@ The Atlassian API token authenticates the backend to Atlassian; it does not defi
 
 The source defines compliance broadly as the share of tickets meeting their SLA targets, but a ticket can have multiple SLA goals. The denominator, included SLA types, handling of ongoing or missing goals, and meaning of "ticket meets its targets" are not defined. SC-002 also depends on an "agreed calculation rule" that is not present yet.
 
-**Clarify**: Specify included SLA names, whether compliance is counted per ticket or per SLA goal, how multiple goals combine, which time/date determines inclusion, and how ongoing, missing, duplicated, or incomplete SLA records are treated.
+**Resolution (T002, approved 2026-12-03)**: Include `Time to first response` and `Time to resolution`. Count unique eligible tickets; both goals must have valid measurements and both must pass for the ticket to count as compliant. Prefer an active ongoing cycle over completed cycles, otherwise use the latest completed cycle; evaluate ongoing cycles against elapsed versus goal time at refresh and completed cycles by their breached flag. Exclude missing or incomplete measurements from the denominator and report them separately. Show `n/a` when no ticket is eligible.
+
+**Remaining**: The selected date range's effect on SLA compliance and the timestamp used for that filter are part of T004.
 
 ### 3. Ticket-resolution attribution and event counting
 
@@ -34,10 +36,7 @@ The source defines compliance broadly as the share of tickets meeting their SLA 
 
 The source data model includes the current assignee, while the feature calls for tickets resolved per person. The current assignee is not necessarily the person who resolved the ticket. The specification also does not say whether a reopened and later re-resolved ticket counts once or once per resolution, or whether created/resolved series use the ticket's current date fields or historical events.
 
-**Clarify**:
-- Attribute a resolution to the resolver, assignee at resolution, current assignee, or another field.
-- Define whether counts represent unique tickets or resolution events.
-- Define which source date is used for created and resolved counts, and how reopened tickets are treated.
+**Resolution (T002, approved 2026-12-03)**: Count each issue once. Use Jira's `created` date for created counts and latest `resolutiondate` for resolved counts. Attribute currently resolved issues to the assignee at the latest transition into resolved state, recovered from issue history; do not use the current assignee or transition actor. A reopened issue is open until resolution is set again.
 
 ### 4. Ticket scope, rolling window, and current backlog
 
@@ -46,6 +45,8 @@ The source data model includes the current assignee, while the feature calls for
 FR-002 scopes retrieved tickets to a reporting window, while the overview requires a current open-ticket count. If ticket retrieval is limited to issues updated in the last 90 days, an older open ticket that has not changed in that period may be omitted from the current backlog. "Matching the configured filter and reporting window" also does not define whether the window is based on `updated`, `created`, `resolved`, or activity dates.
 
 **Clarify**: Define the Jira issue-selection rule for each metric. In particular, decide whether current backlog requires retrieving all currently open issues in the configured JQL scope, separately from the 90-day history used for trends.
+
+**Resolution (T002, approved 2026-12-03)**: Use Jira's resolution field as the authoritative state: an issue is resolved only when resolution is non-null and `resolutiondate` is present; otherwise it is open. Status labels alone do not override this rule. The issue-selection and older-open-ticket questions remain open for T003.
 
 ### 5. Fixed versus configurable reporting window
 
@@ -69,9 +70,9 @@ Removing names and Atlassian IDs does not guarantee that an aggregate is anonymo
 
 **References**: FR-008, FR-010, FR-020; NFR-005; SC-001 and SC-008.
 
-The date filter does not define inclusive/exclusive boundaries, the reporting time zone, or whether a 30-day range is a required selectable interval, a minimum range, or the only supported short range. The ticket trend also has no bucket size (day, week, or month) or explicit date field per series. The current-backlog card may not be historical at all.
+The date filter does not define inclusive/exclusive boundaries, the reporting time zone, or whether a 30-day range is a required selectable interval, a minimum range, or the only supported short range. T002 now defines the created and resolved date fields, but the ticket trend still has no bucket size (day, week, or month). The current-backlog card may not be historical at all, and the date-range effect on SLA compliance remains undefined.
 
-**Clarify**: Define date boundaries and time zone; define the created and resolved date fields and chart granularity; confirm which metrics respond to date filtering and whether current backlog remains a current-state value regardless of the selected range.
+**Clarify**: Define date boundaries and time zone, chart granularity, filter scope per metric, SLA date-range behavior, and whether current backlog remains a current-state value regardless of the selected range.
 
 ### 8. Filter behavior across metrics
 
@@ -173,8 +174,8 @@ The specification assumes PostgreSQL and the React dashboard replace the CSV/Pow
 
 ## Suggested Resolution Order
 
-1. Confirm application roles, authentication, and what "shareable" means.
-2. Approve metric formulas and attribution rules.
+1. Confirm application roles, authentication, and what "shareable" means (T001 approved).
+2. Approve metric formulas and attribution rules (T002 approved).
 3. Define ticket selection separately for historical trends and current backlog.
 4. Resolve the 90-day fixed/configurable conflict and data-retention policy.
 5. Define date/filter behavior and Confluence event counting.
