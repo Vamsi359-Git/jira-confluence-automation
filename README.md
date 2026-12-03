@@ -55,6 +55,14 @@ npm run db:migrate
 
 This applies pending versioned migrations from `apps/api/migrations/` using `DATABASE_URL` from the root `.env`. To roll back the latest migration in local development, run `npm run db:rollback`.
 
+Run database connectivity and migration integration checks with:
+
+```powershell
+npm run test:database
+```
+
+Set `TEST_DATABASE_URL` to a disposable local PostgreSQL database. The test uses and removes a uniquely named schema so it does not change application tables.
+
 ### Frontend preview
 
 Start the frontend development server with:

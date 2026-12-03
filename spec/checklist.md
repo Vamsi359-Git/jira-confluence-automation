@@ -18,6 +18,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 - `npm run build`: passed for shared, API, and web workspaces.
 - `npm run typecheck`: passed for all workspaces.
 - `npm run db:migrate`: applied the versioned schema to local PostgreSQL; a fresh isolated schema and rollback were also verified, and invalid database configuration returned a nonzero failure.
+- `npm run test:database`: passed 3 integration checks for database connectivity, isolated migration/rollback, and migration failure reporting.
 - `npm run start:api` without `config/config.yaml`: failed before listening with an actionable copy/configuration message.
 - These tests cover health/error responses and placeholder page rendering, not dashboard data, Atlassian integration, authorization, privacy, or refresh behavior.
 
@@ -29,7 +30,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 - **Out of scope (approved)**: CSV delivery/export and continued Power BI support; ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, separate reopened-ticket analytics, and response/resolution duration statistics outside the approved SLA measures; proactive refresh-failure notifications. Legacy CSV components may be retired or repurposed only after the web replacement is accepted. The standalone Python utilities are not integrated dashboard requirements.
 - **Nice-to-have**: None of the listed unchecked requirements is merely cosmetic polish. Visual refinements beyond the required feature states can wait until functional behavior exists.
 - **Implementation gate**: T001-T009 are complete and the specification is approved for implementation. Continue in task/dependency order. Atlassian API/permission research is assigned to T021, and supported browsers/devices plus measurable accessibility/performance/availability targets must be agreed before T033 acceptance.
-- **Progress**: T012's schema/migration and T014's fail-closed configuration are implemented and verified. FR-021's retention purge, refresh behavior, source integration, metrics, and access controls remain implementation gaps.
+- **Progress**: T012's schema/migration, T014's fail-closed configuration, and T015's backend foundation checks are implemented and verified. FR-021's retention purge, refresh behavior, source integration, metrics, and access controls remain implementation gaps.
 
 ## User-story acceptance scenarios
 
@@ -84,7 +85,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 | NFR-001: React 18/Vite, Node/Express, PostgreSQL 15 via Docker | Yes — foundation | Workspace manifests, [compose.yaml](../compose.yaml), build, and typecheck confirm the stack is configured. The tests do not verify a live PostgreSQL-backed dashboard. |
 | NFR-002: Referential consistency and atomic refresh visibility | Partial | The initial schema defines keys and foreign-key relationships; no refresh writes or atomic publication transaction exists. |
 | NFR-003: Least privilege and data minimization | Partial / not verifiable | The schema excludes ticket summaries, source bodies, and unrelated fields, but no Atlassian ingestion or authorization boundary exists. |
-| NFR-004: Routine tests use sanitized data and no production credentials | Partial | Current API/UI tests run without Atlassian credentials or production data, but there are no feature-specific synthetic/sanitized fixtures or metric tests. |
+| NFR-004: Routine tests use sanitized data and no production credentials | Partial | API/UI/config/database tests run without Atlassian credentials, live source data, or production data; there are no feature-specific metric fixtures yet. |
 | NFR-005: View 90 days and select at least a 30-day range | No | The overview displays a static “Rolling 90 days” label, but no date-range control or data exists. |
 
 ## Success criteria
@@ -118,4 +119,4 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 
 ## Overall conclusion
 
-The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses, rendering three placeholder routes, applying the initial reporting-schema migration, and validating operator configuration. The most important implementation gaps are source-client use of configuration, data ingestion/persistence, retention purging, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007/T008 policies are approved but not implemented; T009, T012, and T014 are complete, so implementation may proceed in task/dependency order.
+The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses, rendering three placeholder routes, applying and rolling back the initial schema, checking database connectivity, and validating operator configuration. The most important implementation gaps are source-client use of configuration, data ingestion/persistence, retention purging, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007/T008 policies are approved but not implemented; T009 and T012-T015 are complete, so implementation may proceed in task/dependency order.

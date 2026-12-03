@@ -138,13 +138,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - `.env.example` contains placeholders only, local secret files are ignored, and credentials are absent from logs.
   - **Outcome**: Added strict YAML configuration validation for source URLs, JQL, spaces, and effective-dated roster; API startup fails closed when the local config is missing or invalid. Added safe example configuration and ignored the operator-managed local file.
 
-- [ ] **T015** Verify backend foundation checks.
+- [x] **T015** Verify backend foundation checks.
   - **Description**: Establish automated verification for backend compilation, static checks, startup, and database connectivity.
   - **Dependencies**: T011-T014.
   - **Acceptance criteria**:
     - Backend build, type-check, lint, and unit tests pass.
     - Automated tests verify API startup, database connectivity, and migration execution.
     - The backend skeleton runs without Atlassian credentials or live source data.
+  - **Outcome**: Backend workspace checks pass. Added a disposable-database integration command that verifies API database connectivity, fresh migration/rollback, and explicit migration failure behavior without Atlassian credentials or source data.
 
 ## Phase 2: Frontend Setup (UI Skeleton and Routing)
 

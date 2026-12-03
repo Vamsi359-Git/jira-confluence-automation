@@ -58,7 +58,7 @@ Prioritize by value and risk without bypassing prerequisites. "High gain" here m
 ### Start two tracks immediately
 
 1. **Decision track: T008, then T009 (complete).** The configuration, retention, and migration decisions are approved, and the specification is implementation-ready. No domain work remains gated on a product decision.
-2. **Foundation track: T010, followed by T013, T011, T012, T014, and T015.** T010 is a medium-risk, high-gain workspace enabler. After it, prioritize T013 as the low-risk, high-gain API-skeleton quick win. T011 enables local database work; T012 has established the approved schema/migrations and T014 has completed fail-closed configuration. T015 is the remaining backend-foundation verification task.
+2. **Foundation track: T010, followed by T013, T011, T012, T014, and T015 (complete).** T012 established the approved schema/migrations, T014 completed fail-closed configuration, and T015 verified the backend foundation.
 
 The decision track is complete. Domain work may proceed now that T009 has approved the specification; continue to respect the task dependencies below.
 
@@ -107,7 +107,7 @@ T003 fixes historical collection at a rolling 90 days, selects historical ticket
 
 ## Recommended Follow-Up
 
-1. Proceed with implementation in dependency order; T008/T009/T012/T014 are complete. T015 remains to verify the backend foundation.
+1. Proceed with implementation in dependency order; T008/T009/T012/T014/T015 are complete. Continue with the remaining Phase 2 work and shared Atlassian client foundation.
 2. Deliver the data model, API contracts, Atlassian research, configuration schema, and retention enforcement as acceptance outputs of T012, T018, T021, T014, and T022 respectively.
 3. Enforce Phase 1-before-Phase 2 and sequential feature-slice dependencies in `tasks.md`.
 4. Agree quality targets at T033 and retire/repurpose legacy CSV placeholders at T034 only after web replacement acceptance.
