@@ -17,8 +17,8 @@
 | ID | Task | Complexity | Risk | Direct dependencies |
 |---|---|---:|---|---|
 | T001 | Confirm application authentication and audience | Medium | **High** - an incorrect access model can expose individual data or make the product unusable | None |
-| T002 | Approve ticket and SLA metric definitions | High | **High** - ambiguous formulas produce inconsistent results and untestable acceptance | None |
-| T003 | Resolve Jira scope and reporting-window behavior | High | **High** - a 90-day query can omit old open tickets or miss tickets resolved during the window | None |
+| T002 | Approve ticket and SLA metric definitions | High | **High** - incorrect implementation of the approved formulas can skew compliance and per-person attribution | None |
+| T003 | Resolve Jira scope and reporting-window behavior | High | **High** - failing to separate the 90-day history from the all-age backlog can omit old open tickets or miss tickets resolved during the window | None |
 | T004 | Approve date and filter semantics | Medium | **High** - inconsistent date boundaries or filters can make dashboard totals disagree | None |
 | T005 | Define Confluence events and roster attribution | High | **High** - version/comment events and identity changes can be miscounted or misattributed | None |
 | T006 | Approve team-view privacy controls | High | **High** - small groups and narrow filters may allow re-identification | None |
@@ -38,7 +38,7 @@
 | T020 | Verify frontend foundation checks | Medium | **Medium** - route-only tests may not verify actual API-boundary behavior | T016-T019 |
 | T021 | Implement resilient Atlassian HTTP client primitives | High | **High** - pagination, retry, or validation errors can silently omit data or overload APIs | T009, T013-T015 |
 | T022 | Implement refresh orchestration and safe publication | High | **High** - cross-source atomicity, overlapping runs, and recovery are data-critical | T007, T012, T021 |
-| T023 | Implement Jira ticket retrieval and persistence | High | **High** - JQL/window rules and backlog selection directly affect reported counts | T003, T012, T021, T022 |
+| T023 | Implement Jira ticket retrieval and persistence | High | **High** - JQL/window rules and backlog selection directly affect reported counts | T002, T003, T012, T021, T022 |
 | T024 | Implement ticket metrics, API responses, and overview UI | High | **High** - date/filter semantics and metric attribution can produce misleading results | T002-T004, T018, T019, T023 |
 | T025 | Implement JSM SLA retrieval and persistence | High | **High** - per-ticket API volume, incomplete goals, and duplicate SLA records can affect correctness | T002, T021-T023 |
 | T026 | Implement the SLA metric and overview card | High | **High** - denominator and ongoing/missing-goal treatment determine the headline KPI | T002, T004, T024, T025 |
@@ -57,7 +57,7 @@ Prioritize by value and risk without bypassing prerequisites. "High gain" here m
 
 ### Start two tracks immediately
 
-1. **Decision track: T001-T008, then T009.** Start the independent stakeholder decisions early because they unblock schema, metrics, and access control. Resolve authorization/privacy (T001, T006), metric definitions and ticket scope (T002, T003), date/filter and event semantics (T004, T005), and refresh/configuration/retention/output decisions (T007, T008). Approve the consolidated specification in T009 only after those decisions are recorded.
+1. **Decision track: T004-T008, then T009.** T001-T003 have been approved; resolve the remaining date/filter, event, privacy, refresh, configuration, retention, and migration decisions. Approve the consolidated specification in T009 only after T004-T008 are recorded.
 2. **Foundation track: T010, followed by T013, T011, and T014.** T010 is a medium-risk, high-gain workspace enabler. After it, prioritize T013 as the low-risk, high-gain API-skeleton quick win. T011 enables local database work; T014 is higher risk but high value and must be completed before source integrations. Complete T012 after T009 and T011, then T015 after all Phase 1 backend prerequisites.
 
 The decision track should proceed while setup work is underway; it should not be postponed until after scaffolding. Conversely, do not implement domain rules before T009 approves them.
@@ -79,11 +79,11 @@ The decision track should proceed while setup work is underway; it should not be
 
 ### Blocking decisions remain open
 
-The feature specification is still marked Draft and contains unresolved requirements in FR-011, FR-012, FR-017-FR-020. The plan correctly gates dependent implementation, and T001-T009 capture many decisions, but no owner or approval workflow is assigned for those decisions. Until T009 is complete, schema, metrics, and authorization tasks should remain blocked.
+The feature specification remains marked Draft. T001-T003 have approved the authentication/audience, ticket/SLA metric, ticket-scope, and reporting-window rules. T004-T008 remain open, including date/filter semantics, Confluence attribution, aggregate privacy, refresh behavior, configuration, and retention. T009 and dependent domain work must wait until those decisions are recorded.
 
-### Reporting window is contradictory in the specification
+### Reporting window and ticket scope (resolved by T003)
 
-FR-001 makes the reporting window operator-configurable, while FR-006 and the assumptions state that it is fixed at 90 days. The constitution says to retain 90 days unless a reviewed specification changes it. The plan and T003 recognize this conflict, but the spec must be reconciled before T012 creates the domain schema or T023 defines source queries.
+T003 fixes historical collection at a rolling 90 days, selects historical tickets by `created` or latest `resolutiondate`, and requires a separate all-age query for current open backlog. T023 must preserve that distinction. T008 still needs to decide retention and deletion for older open-ticket records.
 
 ### Task dependencies do not fully enforce the stated sequence
 
@@ -96,7 +96,7 @@ FR-001 makes the reporting window operator-configurable, while FR-006 and the as
 1. **Domain data model**: The specification lists entities, and T012 creates a schema, but there is no reviewed entity/relationship model documenting keys, history, and retention before migration work. Add a data-model artifact/task or explicitly make it an output of T009/T012.
 2. **API contracts**: The plan requires shared request/response types, but there is no API contract/OpenAPI artifact defining overview, people, team, refresh-status, and error responses. T018 creates a client boundary but does not explicitly approve the contracts. Define the contracts before implementing T024-T030.
 3. **Atlassian API research**: T021 assumes client behavior and scopes can be implemented from the current requirements. Add a bounded research/spike task to verify current Jira/JSM/Confluence API pagination, fields, permissions, comment/version semantics, and rate-limit behavior before client implementation.
-4. **Configuration schema**: FR-001 requires configurable URLs, JQL, spaces, reporting window, and roster. T014 validates server configuration, but no task explicitly defines/implements the non-secret configuration schema or updates `config/config.example.yaml`, including validation feedback for invalid JQL and roster entries.
+4. **Configuration schema**: FR-001 requires configurable URLs, non-date JQL scope, spaces, and roster. T014 validates server configuration, but no task explicitly defines/implements the non-secret configuration schema or updates `config/config.example.yaml`, including validation feedback for invalid JQL and roster entries.
 5. **Retention enforcement**: T012 includes retention rules in schema acceptance, but no task explicitly implements and tests deletion/purging of expired reporting records and refresh metadata. Add this to T022 or create a separate retention task after T008.
 6. **Legacy CSV components**: The plan says to confirm before removing or repurposing CSV placeholders, and T008 decides whether CSV/Power BI is retired. No task actually removes or repurposes `apps/api/src/exports/csv.writer.ts` and `apps/api/src/repositories/csv.repository.ts` after that decision.
 7. **Quality-target decision**: T033 requires agreed accessibility, browser, and performance targets, but neither the specification nor T001-T009 assigns a task to approve those targets or explicitly declare them out of scope.
@@ -104,12 +104,12 @@ FR-001 makes the reporting window operator-configurable, while FR-006 and the as
 ### Privacy and metric risks are represented but not fully testable yet
 
 - The team view's aggregate-only rule does not itself prevent inference from small counts or narrow filters. T006 and T030 appropriately call for privacy controls, but the specification needs a concrete suppression/filter rule before their acceptance tests can be written.
-- The SLA and per-person ticket metrics cannot be validated until T002 defines the formulas and attribution. Current SC-002 explicitly depends on an agreed rule.
+- T002 now defines SLA formulas and ticket attribution; T024, T026, and T028 must verify those approved rules with fixtures and ensure issue-history attribution is available.
 - Data minimization is generally carried through the plan and tasks, but FR-002 still includes ticket summaries without an approved use. T008 must remove or justify this field before T012/T023 establish persistence.
 
 ## Recommended Follow-Up
 
-1. Start T001-T008 and the low-risk foundation tasks in parallel; approve T009 before domain-level implementation.
+1. Resolve T004-T008 while continuing low-risk foundation work; approve T009 before domain-level implementation.
 2. Add explicit tasks for the data model, API contracts, Atlassian API research, configuration schema, and retention enforcement.
 3. Add a conditional task to remove or repurpose legacy CSV placeholders if T008 confirms the CSV/Power BI replacement.
 4. Correct the Phase 1/2 and Phase 3 task dependencies so the graph matches the plan.

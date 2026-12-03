@@ -2,13 +2,13 @@
 
 **Reviewed**: 2026-12-03
 
-**Status**: Historical review. Finding 1 was resolved by T001. Findings 2 and 3 were resolved by T002; T002 also resolved the open/resolved state mapping in Finding 4. Remaining date-filter behavior and Jira issue-selection scope are tracked by T004 and T003 respectively; other findings remain open.
+**Status**: Historical review. Finding 1 was resolved by T001; Findings 2 and 3 and the state mapping in Finding 4 were resolved by T002. T003 resolved the issue-selection and 90-day-window questions in Findings 4 and 5. Remaining date-filter behavior is tracked by T004; other findings remain open.
 
 **Documents reviewed**: [Project constitution](./constitution.md), [feature specification](./specification.md), and the referenced [Module 08 source specification](../work/module03-task/project_spec.md) for traceability.
 
 ## Assessment
 
-The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model and metric definitions were unresolved; T001 and T002 have since approved those decisions. Ticket-scope rules, date/filter semantics, and other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
+The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, and reporting-window policy were unresolved; T001-T003 have since approved those decisions. Date/filter semantics and other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
 
 ## P0 - Resolve Before Implementation
 
@@ -46,7 +46,7 @@ FR-002 scopes retrieved tickets to a reporting window, while the overview requir
 
 **Clarify**: Define the Jira issue-selection rule for each metric. In particular, decide whether current backlog requires retrieving all currently open issues in the configured JQL scope, separately from the 90-day history used for trends.
 
-**Resolution (T002, approved 2026-12-03)**: Use Jira's resolution field as the authoritative state: an issue is resolved only when resolution is non-null and `resolutiondate` is present; otherwise it is open. Status labels alone do not override this rule. The issue-selection and older-open-ticket questions remain open for T003.
+**Resolution (T002 and T003, approved 2026-12-03)**: Use Jira's resolution field as the authoritative state: an issue is resolved only when resolution is non-null and `resolutiondate` is present; otherwise it is open. Status labels alone do not override this rule. Historical trend data includes issues matching the configured non-date JQL scope when `created` or latest `resolutiondate` falls within the fixed rolling 90-day window. A separate current-backlog query includes all matching open issues regardless of age.
 
 ### 5. Fixed versus configurable reporting window
 
@@ -55,6 +55,8 @@ FR-002 scopes retrieved tickets to a reporting window, while the overview requir
 The constitution says to keep the window at 90 days unless a reviewed specification changes it. FR-001 makes the reporting window operator-configurable, but FR-006 and the assumptions state that it is fixed at 90 days. These requirements conflict.
 
 **Clarify**: Either make the 90-day window fixed for this feature, or explicitly approve a configurable override and define its allowed values and effect on retention and dashboard filters.
+
+**Resolution (T003, approved 2026-12-03)**: Keep the historical reporting window fixed at a rolling 90 days; it is not operator-configurable. The current-backlog query is a separate exception that includes every in-scope open issue regardless of age. Data retention for older open issues remains part of T008.
 
 ### 6. Privacy of team aggregates
 
@@ -70,7 +72,7 @@ Removing names and Atlassian IDs does not guarantee that an aggregate is anonymo
 
 **References**: FR-008, FR-010, FR-020; NFR-005; SC-001 and SC-008.
 
-The date filter does not define inclusive/exclusive boundaries, the reporting time zone, or whether a 30-day range is a required selectable interval, a minimum range, or the only supported short range. T002 now defines the created and resolved date fields, but the ticket trend still has no bucket size (day, week, or month). The current-backlog card may not be historical at all, and the date-range effect on SLA compliance remains undefined.
+The date filter does not define inclusive/exclusive boundaries, the reporting time zone, or whether a 30-day range is a required selectable interval, a minimum range, or the only supported short range. T002 defines the created and resolved date fields and T003 defines historical ticket inclusion, but the ticket trend still has no bucket size (day, week, or month). The current-backlog card may not be historical at all, and the date-range effect on SLA compliance remains undefined.
 
 **Clarify**: Define date boundaries and time zone, chart granularity, filter scope per metric, SLA date-range behavior, and whether current backlog remains a current-state value regardless of the selected range.
 
@@ -176,8 +178,7 @@ The specification assumes PostgreSQL and the React dashboard replace the CSV/Pow
 
 1. Confirm application roles, authentication, and what "shareable" means (T001 approved).
 2. Approve metric formulas and attribution rules (T002 approved).
-3. Define ticket selection separately for historical trends and current backlog.
-4. Resolve the 90-day fixed/configurable conflict and data-retention policy.
-5. Define date/filter behavior and Confluence event counting.
-6. Confirm the architecture migration and out-of-scope items.
-7. Finalize refresh operations, stale-data behavior, and remaining measurable quality targets.
+3. Define historical ticket selection, current-backlog scope, and the 90-day window (T003 approved).
+4. Resolve date/filter behavior and Confluence event counting.
+5. Define data retention and confirm the architecture migration and out-of-scope items.
+6. Finalize refresh operations, stale-data behavior, and remaining measurable quality targets.

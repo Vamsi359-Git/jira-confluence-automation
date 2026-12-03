@@ -16,7 +16,7 @@
 
 The application helps a Delivery Manager monitor delivery and SLA outcomes for a 10-person Managed Service team, with Jira Service Management Cloud data shown alongside Confluence contribution activity for context.
 
-The application provides a delivery overview, an access-restricted per-person view, and a shareable team-level view. It collects a rolling 90-day window of required data, refreshes daily, and supports filtering by date range, person where authorized, and ticket priority.
+The application provides a delivery overview, an access-restricted per-person view, and a shareable team-level view. It collects a fixed rolling 90-day historical dataset, refreshes daily, and separately includes all currently open issues in the configured Jira scope for the current backlog. It supports filtering by date range, person where authorized, and ticket priority.
 
 This specification adopts the web-application direction in the project constitution. It assumes the React dashboard replaces Power BI as the primary user interface and PostgreSQL replaces generated CSV files as the application's reporting data store. This is an intentional change from the Module 08 source architecture; preserve its metric definitions, privacy constraints, and data-minimization requirements unless a reviewed requirement changes them.
 
@@ -75,7 +75,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 **Acceptance Scenarios**:
 
-1. **Given** valid source configuration and credentials, **When** the scheduled refresh runs, **Then** it collects the configured Jira/JSM and Confluence data for the rolling 90-day window.
+1. **Given** valid source configuration and credentials, **When** the scheduled refresh runs, **Then** it collects historical Jira/JSM and Confluence data for the fixed rolling 90-day window and separately retrieves all currently open Jira issues in the configured scope, regardless of age, for the current backlog.
 2. **Given** the same source data is refreshed more than once, **When** each refresh completes, **Then** repeated records are not duplicated.
 3. **Given** a source fails before a refresh is complete, **When** the refresh ends, **Then** the application does not present the incomplete refresh as a complete current dataset.
 
@@ -95,12 +95,12 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 ### Functional Requirements
 
-- **FR-001**: System MUST allow an operator to configure Jira and Confluence base URLs, the JQL filter, included Confluence spaces, the reporting window, and the team roster without placing secrets in that configuration.
-- **FR-002**: System MUST retrieve Jira tickets matching the configured filter and reporting window and retain only the required fields: issue key, short summary, priority, status, current assignee account ID, assignee account ID at the latest resolution, created date, latest `resolutiondate`, and resolved state derived from Jira's resolution and `resolutiondate` fields.
+- **FR-001**: System MUST allow an operator to configure Jira and Confluence base URLs, the non-date Jira JQL scope, included Confluence spaces, and the team roster without placing secrets in that configuration. The historical reporting window MUST be fixed at 90 days and MUST NOT be operator-configurable.
+- **FR-002**: System MUST retrieve historical Jira tickets matching the configured non-date JQL scope when their `created` date or latest `resolutiondate` falls within the fixed rolling 90-day window. It MUST separately retrieve all issues classified as open under FR-018 that match the same JQL scope, regardless of age, for the current backlog. It MUST retain only the required ticket fields: issue key, short summary, priority, status, current assignee account ID, assignee account ID at the latest resolution, created date, latest `resolutiondate`, and resolved state derived from Jira's resolution and `resolutiondate` fields.
 - **FR-003**: System MUST retrieve JSM SLA measurements for relevant requests and retain the issue key, SLA name, goal duration, elapsed duration, breached state, and ongoing state.
 - **FR-004**: System MUST retrieve Confluence page creation, page edit, and comment activity for the configured spaces and reporting window, attributing each event to its person and retaining only activity date, person ID, activity type, page ID, and space key.
 - **FR-005**: System MUST use the configured team roster to map Atlassian account IDs to display names. An unmapped account MUST NOT be silently attributed to another person.
-- **FR-006**: System MUST refresh data daily for a rolling 90-day window. Repeating a refresh with unchanged source data MUST NOT create duplicates or inconsistent relationships.
+- **FR-006**: System MUST refresh historical reporting data daily for the fixed rolling 90-day window and MUST include all in-scope open Jira issues, regardless of age, in the separate current-backlog snapshot. Repeating a refresh with unchanged source data MUST NOT create duplicates or inconsistent relationships.
 - **FR-007**: System MUST handle API pagination and HTTP 429 responses, respect `Retry-After`, and use bounded retries. A refresh MUST report failures that could make the resulting data incomplete.
 - **FR-008**: System MUST display SLA compliance, created-versus-resolved ticket volume over time, and current open-ticket count on the delivery overview. Created-ticket counts MUST use Jira's created date. Resolved-ticket counts MUST use Jira's latest `resolutiondate` and count each issue at most once; an issue reopened by clearing its resolution is open and is not counted as resolved again until re-resolved.
 - **FR-009**: System MUST display ticket resolutions per person and Confluence page-created, page-edited, and comment activity per person only in the restricted people view. A resolved ticket MUST be attributed to the assignee recorded at its latest transition into a resolved state in Jira issue history, not to the current assignee or transition actor.
@@ -130,7 +130,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **SLA Measurement**: A named SLA goal and its elapsed duration, breach state, and ongoing state for a ticket.
 - **Confluence Activity**: A page creation, page edit, or comment event attributed to a person, date, page, and space.
 - **Team Member**: A roster entry mapping an Atlassian account ID to a display name.
-- **Reporting Window**: The rolling 90-day interval used to scope source collection and dashboard filtering.
+- **Reporting Window**: The fixed rolling 90-day interval used for historical data collection and dashboard filtering; current backlog is a separate snapshot of all in-scope open issues regardless of age.
 
 ## Success Criteria
 
@@ -166,7 +166,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - The team consists of 10 people. Only users authorized for the Delivery Manager role may access individual-level views.
 - Jira/JSM and Confluence are Atlassian Cloud services using the account email and API token provided through environment variables.
 - Jira filter, Confluence spaces, team roster, and service URLs are supplied as non-secret configuration.
-- The data window remains rolling 90 days; dashboard date filters can select a 30-day range within that window.
+- Historical data uses a fixed rolling 90-day window; dashboard date filters can select a 30-day range within it. Current backlog includes all in-scope open issues regardless of age.
 - The React application replaces Power BI as the primary dashboard, and PostgreSQL replaces the generated CSV files as the application's reporting store. CSV delivery or continued Power BI support is out of scope unless explicitly added.
 - The application preserves Module 08 metric scope and privacy requirements; any changed metric definition requires clarification and approval.
 - The project constitution's technology baseline is binding; implementation and deployment details will be specified in the plan.
@@ -175,9 +175,8 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 Resolve the following before finalizing the plan:
 
-1. Which Jira issues are in scope for historical trends and current backlog, and is the 90-day reporting window fixed or configurable? (T003)
-2. Which reporting time zone, date boundaries, trend buckets, and filter rules apply, including how the selected date range applies to SLA compliance? (T004)
-3. How are Confluence events and roster changes/unmapped users handled? (T005)
-4. Which privacy controls are required for team aggregates? (T006)
-5. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
-6. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)
+1. Which reporting time zone, date boundaries, trend buckets, and filter rules apply, including how the selected date range applies to SLA compliance? (T004)
+2. How are Confluence events and roster changes/unmapped users handled? (T005)
+3. Which privacy controls are required for team aggregates? (T006)
+4. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
+5. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)

@@ -27,13 +27,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - It defines created/resolved event dates, reopened-ticket treatment, and open/resolved status rules.
   - **Outcome**: Approved rules are recorded under T002 in `spec/specification.md`; see FR-002, FR-008, and FR-017 through FR-019.
 
-- [ ] **T003** Resolve Jira scope and reporting-window behavior.
+- [x] **T003** Resolve Jira scope and reporting-window behavior.
   - **Description**: Define which Jira issues are collected for historical trends and which are needed for the current backlog.
   - **Dependencies**: None.
   - **Acceptance criteria**:
-    - The specification distinguishes issue selection for historical trends from selection for current backlog.
-    - It resolves whether the reporting window is fixed at 90 days or configurable and defines which date fields scope records.
-    - The approved rules explicitly state how unchanged older open tickets are handled in the current backlog.
+    - The specification distinguishes historical trend selection from current-backlog selection and defines the non-date JQL scope used by both.
+    - The historical window is fixed at 90 days; historical ticket inclusion uses `created` or latest `resolutiondate` within that window.
+    - The current backlog includes all in-scope open issues regardless of age, including unchanged older tickets.
+  - **Outcome**: Approved rules are recorded in `spec/specification.md` under FR-001, FR-002, and FR-006.
 
 - [ ] **T004** Approve date and filter semantics.
   - **Description**: Specify date interpretation, trend grouping, and the effect of each filter on each dashboard metric.
@@ -209,7 +210,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Description**: Collect Jira issues using the approved scope and persist the approved ticket fields with stable identities.
   - **Dependencies**: T002, T003, T012, T021, T022.
   - **Acceptance criteria**:
-    - Jira requests use the approved JQL and separate historical/backlog selection rules.
+    - Jira requests use the approved non-date JQL scope; historical selection uses `created` or latest `resolutiondate` within 90 days, while the separate backlog selection includes every in-scope open issue regardless of age.
     - Stored ticket fields match the approved allowlist and do not contain descriptions.
     - The assignee at the latest resolution is recovered from issue history and persisted for approved person-level attribution.
     - Stable keys prevent duplicate tickets across repeated refreshes.
