@@ -13,6 +13,42 @@ A small collection of Python utilities for Jira Service Management SLA data, Con
 
 The scripts are independent command-line tools; they do not run a scheduled service or fetch all dashboard inputs automatically. The planned automation workflows are tracked in [PROJECT_IDEAS.md](PROJECT_IDEAS.md).
 
+## Backend API workspace
+
+The Express API uses Node.js 22.18 or newer and npm 10 or newer. From the repository root:
+
+```powershell
+npm ci
+npm run build
+npm run typecheck
+npm run lint
+npm test
+npm run dev:api
+```
+
+The API listens on port 3000 by default; set `PORT` to use another port. Check `GET /health/live` for process liveness and `GET /health/ready` for API and database readiness.
+
+### Local PostgreSQL
+
+Copy `.env.example` to `.env`, replace the placeholder password with a local random password in both `POSTGRES_PASSWORD` and `DATABASE_URL`, then run:
+
+```powershell
+docker-compose up -d
+docker-compose ps
+```
+
+The Compose service uses PostgreSQL 15, binds only to localhost, persists data in a named volume, and reports health via `pg_isready`. `DATABASE_URL` is read by the API from `.env`; run `npm run dev:api` to start the API with that environment loaded. To stop the service, run `docker-compose down`; the named volume remains unless explicitly removed.
+
+### Frontend preview
+
+Start the frontend development server with:
+
+```powershell
+npm run dev:web
+```
+
+Vite serves the frontend at `http://localhost:5173` by default. The current pages are UI placeholders; authentication, data access, and dashboard metrics are not implemented yet.
+
 ## Requirements
 
 - Python 3

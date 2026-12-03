@@ -53,7 +53,7 @@ As the Delivery Manager, I want to view ticket resolutions and Confluence activi
 
 ### User Story 3 - Share team-level results (Priority: P2)
 
-As a stakeholder, I want a shareable team view so I can understand aggregate delivery and activity without seeing individual performance details.
+As an authenticated organization user, I want a shareable team view so I can understand aggregate delivery and activity without seeing individual performance details.
 
 **Why this priority**: Stakeholders need a useful summary that respects the privacy boundary for individual data.
 
@@ -61,9 +61,9 @@ As a stakeholder, I want a shareable team view so I can understand aggregate del
 
 **Acceptance Scenarios**:
 
-1. **Given** a successful refresh, **When** a stakeholder opens the team view, **Then** it shows team-level aggregates for the configured date range and priority.
+1. **Given** a successful refresh, **When** an authenticated organization user opens the team view, **Then** it shows team-level aggregates for the configured date range and priority.
 2. **Given** the team view, **When** data is returned to the browser, **Then** it contains no per-person metrics or Atlassian account identifiers.
-3. **Given** the team view, **When** the stakeholder filters by date range or ticket priority, **Then** the displayed aggregates reflect those filters without exposing individual records.
+3. **Given** the team view, **When** an authenticated organization user filters by date range or ticket priority, **Then** the displayed aggregates reflect those filters without exposing individual records.
 
 ### User Story 4 - Keep dashboard data current (Priority: P1)
 
@@ -105,8 +105,8 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **FR-008**: System MUST display SLA compliance, created-versus-resolved ticket volume over time, and current open-ticket count on the delivery overview.
 - **FR-009**: System MUST display ticket resolutions per person and Confluence page-created, page-edited, and comment activity per person only in the restricted people view.
 - **FR-010**: System MUST provide date-range and priority filters. The restricted people view MUST additionally provide a person filter. Filters MUST operate within the available 90-day data window.
-- **FR-011**: System MUST restrict per-person views and data to an authorized Delivery Manager, including requests made directly to the backend. The authentication method and identity source are **[NEEDS CLARIFICATION: not specified]**.
-- **FR-012**: System MUST provide a shareable team view containing team-level aggregates only. The intended audience and whether this view requires authentication are **[NEEDS CLARIFICATION: not specified]**.
+- **FR-011**: System MUST authenticate application users through organization SSO using OIDC or SAML, separately from the backend's Atlassian API authentication. The private people view and its underlying data MUST be accessible only to users authorized for the Delivery Manager role. Role authorization MUST use trusted organization identity or group information mapped by server-side configuration; the application MUST NOT trust role information supplied by browser requests.
+- **FR-012**: System MUST provide a shareable team view containing team-level aggregates only. The view MUST be accessible to authenticated organization users. A shared URL MUST NOT bypass SSO authentication or the team-view access rules.
 - **FR-013**: System MUST label activity and throughput figures as context and MUST NOT present them as performance rankings or scores.
 - **FR-014**: System MUST NOT collect or persist Jira ticket descriptions, Confluence page bodies, or unrelated source-response fields.
 - **FR-015**: System MUST read Atlassian credentials from server-side environment variables and MUST NOT expose them to the browser, store them in application configuration, or write them to logs.
@@ -145,9 +145,18 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **SC-007**: A failed or partial refresh does not replace the last complete dataset and is not presented as a successful current refresh.
 - **SC-008**: Each configured date and priority filter produces results matching the corresponding filtered fixture subset; the person filter is available only in the restricted people view.
 
+## Approved Decisions
+
+### T001 - Application authentication and audience (approved 2026-12-03)
+
+- Application users authenticate through organization SSO using OIDC or SAML.
+- Only users authorized for the Delivery Manager role may access the private people view and its underlying data. The role is derived from trusted organization identity or group information mapped by server-side configuration.
+- Authenticated organization users may access the team aggregate view.
+- The team view may be shared by URL, but sharing does not bypass authentication or access rules.
+
 ## Assumptions
 
-- The team consists of 10 people, and the Delivery Manager is the authorized audience for individual-level views.
+- The team consists of 10 people. Only users authorized for the Delivery Manager role may access individual-level views.
 - Jira/JSM and Confluence are Atlassian Cloud services using the account email and API token provided through environment variables.
 - Jira filter, Confluence spaces, team roster, and service URLs are supplied as non-secret configuration.
 - The data window remains rolling 90 days; dashboard date filters can select a 30-day range within that window.
@@ -159,9 +168,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 Resolve the following before finalizing the plan:
 
-1. Which authentication method and identity source identify the Delivery Manager and authorize the private people view?
-2. Which users may access the shareable team view, and does it require authentication?
-3. Which SLA types contribute to compliance, what is the denominator, and how are ongoing or missing SLA measurements treated?
-4. Is resolved-ticket throughput attributed to the assignee at resolution, the resolving user, or another field?
-5. Which Jira fields/statuses determine whether a ticket is open or resolved?
-6. Which time zone governs reporting dates and daily refresh boundaries?
+1. Which SLA types contribute to compliance, what is the denominator, and how are ongoing or missing SLA measurements treated?
+2. Is resolved-ticket throughput attributed to the assignee at resolution, the resolving user, or another field?
+3. Which Jira fields/statuses determine whether a ticket is open or resolved?
+4. Which time zone governs reporting dates and daily refresh boundaries?

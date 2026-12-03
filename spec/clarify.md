@@ -2,7 +2,7 @@
 
 **Reviewed**: 2026-12-03
 
-**Status**: Review findings only; the constitution and feature specification have not been changed.
+**Status**: Historical review. Finding 1 (application authorization and shareability) was resolved and recorded in the [feature specification](./specification.md); the remaining findings are open.
 
 **Documents reviewed**: [Project constitution](./constitution.md), [feature specification](./specification.md), and the referenced [Module 08 source specification](../work/module03-task/project_spec.md) for traceability.
 
@@ -18,11 +18,7 @@ The feature specification captures the core dashboard, privacy intent, stack, an
 
 The Atlassian API token authenticates the backend to Atlassian; it does not define who can sign in to this application. The specification leaves the dashboard authentication method, Delivery Manager identity source, team-view audience, and team-view authentication open. "Shareable" could mean a team-authenticated page, a public page, or a separately distributed report.
 
-**Clarify**:
-- Which identities and roles may use the application?
-- How is a Delivery Manager authenticated and authorized?
-- Which users may access the team view, and what authentication is required?
-- Can users share a URL, and if so, what protections apply to the shared data?
+**Resolution (T001, approved 2026-12-03)**: Application users authenticate through organization SSO using OIDC or SAML. Only users with the Delivery Manager role may access the private people view; authenticated organization users may access the team aggregate view. A shareable URL does not bypass authentication or access rules. The role is mapped from trusted organization identity or group information through server-side configuration.
 
 ### 2. SLA compliance calculation
 

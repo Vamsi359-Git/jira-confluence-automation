@@ -10,7 +10,7 @@
 
 These are decision tasks, not an additional implementation phase. Backend and frontend scaffolding may proceed while they are being resolved, but domain schema, metric behavior, and access controls must not encode unapproved assumptions.
 
-- [ ] **T001** Confirm application authentication and audience.
+- [x] **T001** Confirm application authentication and audience.
   - **Description**: Resolve who may sign in to the dashboard, how the Delivery Manager is authorized, and what access "shareable" permits.
   - **Dependencies**: None.
   - **Acceptance criteria**:
@@ -85,7 +85,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
 
 ## Phase 1: Backend Setup (Database and API Skeleton)
 
-- [ ] **T010** Create backend and shared package manifests and scripts.
+- [x] **T010** Create backend and shared package manifests and scripts.
   - **Description**: Configure the Node.js/TypeScript workspace packages and repeatable developer commands for the API and shared types.
   - **Dependencies**: None.
   - **Acceptance criteria**:
@@ -93,7 +93,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - Root/package scripts support backend build, type-check, lint, and tests.
     - The chosen package manager and workspace commands are documented and work from a clean install.
 
-- [ ] **T011** Add Dockerized PostgreSQL 15 for local development.
+- [x] **T011** Add Dockerized PostgreSQL 15 for local development.
   - **Description**: Provide a local PostgreSQL service and connection settings suitable for development and automated tests.
   - **Dependencies**: T010.
   - **Acceptance criteria**:
@@ -109,7 +109,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - The initial schema reflects approved entities, stable keys, relationships, and retention rules.
     - A clean database can be migrated successfully, and migration failure is surfaced.
 
-- [ ] **T013** Complete the Express API skeleton.
+- [x] **T013** Complete the Express API skeleton.
   - **Description**: Provide a running Express server with route registration, health checks, and standard error handling.
   - **Dependencies**: T010.
   - **Acceptance criteria**:
@@ -135,7 +135,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
 
 ## Phase 2: Frontend Setup (UI Skeleton and Routing)
 
-- [ ] **T016** Configure the React 18/Vite frontend package.
+- [x] **T016** Configure the React 18/Vite frontend package.
   - **Description**: Set up the frontend package and its local build, validation, and test commands.
   - **Dependencies**: T010.
   - **Acceptance criteria**:
@@ -143,7 +143,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - The frontend can run locally without Atlassian credentials or production data.
     - Browser configuration contains no Atlassian secrets.
 
-- [ ] **T017** Add application shell and required routes.
+- [x] **T017** Add application shell and required routes.
   - **Description**: Build the shared page shell and navigation for overview, private people, and team routes.
   - **Dependencies**: T016.
   - **Acceptance criteria**:
