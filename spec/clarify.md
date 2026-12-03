@@ -2,7 +2,7 @@
 
 **Reviewed**: 2026-12-03
 
-**Status**: Historical review. Finding 1 was resolved by T001; Findings 2 and 3 and the state mapping in Finding 4 were resolved by T002. T003 resolved issue selection and the 90-day window in Findings 4 and 5; T004 resolved date and filter semantics in Findings 7 and 8. Findings 6 and 9-19 remain open.
+**Status**: Historical review. Finding 1 was resolved by T001; Findings 2 and 3 and the state mapping in Finding 4 were resolved by T002. T003 resolved issue selection and the 90-day window in Findings 4 and 5; T004 resolved date and filter semantics in Findings 7 and 8; T005 resolved event rules in Finding 9 and roster attribution in Finding 13. Findings 6, 10-12, and 14-19 remain open; T008 still needs to confirm whether the team size of 10 is fixed or descriptive.
 
 **Documents reviewed**: [Project constitution](./constitution.md), [feature specification](./specification.md), and the referenced [Module 08 source specification](../work/module03-task/project_spec.md) for traceability.
 
@@ -92,7 +92,7 @@ Priority is a ticket attribute, so its effect on Confluence-only activity is unc
 
 The specification names page-created, page-edited, and comment activity but does not define how events are counted. The source design derives edits from page version history, but the feature specification does not state whether every version is one edit, whether the initial version is excluded from edits, or how edited/deleted comments and replies are handled.
 
-**Clarify**: Define the exact event for each activity type, its timestamp and author, treatment of initial page versions, comments/replies/edits/deletions, duplicate events, and activity by people outside the roster.
+**Resolution (T005, approved 2026-12-03)**: Count version 1 as `page_created` and every later page version as `page_edited`, using that version's timestamp and author; deduplicate by page ID and version number. Count each available comment and reply once by original creation timestamp and author; edits create no event, and a previously collected event remains after deletion. Deduplicate by comment ID. Comments deleted before collection may be unavailable from the source.
 
 ### 10. Refresh schedule and atomicity
 
@@ -124,7 +124,9 @@ A rolling 90-day collection/filter window does not say whether older rows are de
 
 FR-005 prevents silent attribution but does not say whether an unmapped user's activity is excluded, shown in an "unknown" group, treated as a refresh error, or exposed for roster maintenance. The spec also does not define what happens when the roster changes, an account is renamed/deactivated, or a team member leaves. It is unclear whether the team size of 10 is fixed or descriptive.
 
-**Clarify**: Define unknown-user handling, roster lifecycle, and whether roster changes alter historical attribution. Confirm whether team membership is fixed at 10 or configurable.
+**Resolution (T005, approved 2026-12-03)**: Use the effective-dated roster entry active on the event date for both display-name mapping and membership. Preserve historical events for members who later leave. Exclude events without an eligible roster match from per-person and team totals; report only an aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
+
+**Remaining (T008)**: Confirm whether the team size of 10 is fixed or descriptive.
 
 ### 14. Configuration ownership and validation
 
@@ -182,5 +184,5 @@ The specification assumes PostgreSQL and the React dashboard replace the CSV/Pow
 2. Approve metric formulas and attribution rules (T002 approved).
 3. Define historical ticket selection, current-backlog scope, and the 90-day window (T003 approved).
 4. Define date/filter behavior (T004 approved).
-5. Resolve Confluence event counting and roster behavior (T005), team-view privacy (T006), refresh behavior (T007), and configuration, retention, and migration scope (T008).
+5. Resolve Confluence event counting and roster behavior (T005 approved), team-view privacy (T006), refresh behavior (T007), and configuration, retention, and migration scope (T008).
 6. Finalize any remaining measurable quality targets before implementation acceptance.

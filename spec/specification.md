@@ -86,7 +86,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - A source is unavailable during refresh, or only one of the source systems completes successfully.
 - A ticket has no assignee, no resolution date, an unknown priority, or a status inconsistent with its resolution field.
 - An SLA is ongoing, missing, duplicated, or reports an outcome that cannot be classified.
-- A Confluence page has no qualifying version in the reporting window, or an activity author is not present in the team roster.
+- A Confluence page has no qualifying version in the reporting window, a comment was deleted before collection, or an activity author was not on the roster at the event date.
 - A team roster entry or configured JQL filter is invalid.
 - The reporting window contains no matching records, or dates cross a time-zone boundary.
 - A stakeholder attempts to access individual data through the team view or by calling a backend endpoint directly.
@@ -98,8 +98,8 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **FR-001**: System MUST allow an operator to configure Jira and Confluence base URLs, the non-date Jira JQL scope, included Confluence spaces, and the team roster without placing secrets in that configuration. The historical reporting window MUST be fixed at 90 days and MUST NOT be operator-configurable.
 - **FR-002**: System MUST retrieve historical Jira tickets matching the configured non-date JQL scope when their `created` date or latest `resolutiondate` falls within the fixed rolling 90-day window. It MUST separately retrieve all issues classified as open under FR-018 that match the same JQL scope, regardless of age, for the current backlog. It MUST retain only the required ticket fields: issue key, short summary, priority, status, current assignee account ID, assignee account ID at the latest resolution, created date, latest `resolutiondate`, and resolved state derived from Jira's resolution and `resolutiondate` fields.
 - **FR-003**: System MUST retrieve JSM SLA measurements for relevant requests and retain the issue key, SLA name, goal duration, elapsed duration, breached state, and ongoing state.
-- **FR-004**: System MUST retrieve Confluence page creation, page edit, and comment activity for the configured spaces and reporting window, attributing each event to its person and retaining only activity date, person ID, activity type, page ID, and space key.
-- **FR-005**: System MUST use the configured team roster to map Atlassian account IDs to display names. An unmapped account MUST NOT be silently attributed to another person.
+- **FR-004**: System MUST retrieve Confluence page creation, page edit, and comment activity for the configured spaces and reporting window. Page version 1 MUST produce one `page_created` event and each later version MUST produce one `page_edited` event, using the version timestamp and author. Each source-returned comment and reply MUST produce one `comment` event using its original creation timestamp and author; edits MUST NOT create new activity, and a previously collected event MUST remain if its comment is later deleted. Comments deleted before collection may be unavailable from the source. Page-version events MUST be deduplicated by page ID and version number; comment events MUST be deduplicated by comment ID. Retain only the activity date, person ID, activity type, page ID, space key, and stable event key needed for deduplication.
+- **FR-005**: System MUST use an effective-dated team roster to map Atlassian account IDs to display names and determine membership on each event date. The roster entry active on the event date MUST supply the display name and membership status. Roster changes MUST apply from their effective date without changing historical attribution; events from members who later leave MUST remain attributed in the 90-day history. Events without a roster match active on the event date MUST be excluded from per-person and team totals and reported only as an aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
 - **FR-006**: System MUST refresh historical reporting data daily for the fixed rolling 90-day window and MUST include all in-scope open Jira issues, regardless of age, in the separate current-backlog snapshot. Repeating a refresh with unchanged source data MUST NOT create duplicates or inconsistent relationships.
 - **FR-007**: System MUST handle API pagination and HTTP 429 responses, respect `Retry-After`, and use bounded retries. A refresh MUST report failures that could make the resulting data incomplete.
 - **FR-008**: System MUST display SLA compliance, created-versus-resolved ticket volume over time, and current open-ticket count on the delivery overview. Created-ticket counts MUST use Jira's created date. Resolved-ticket counts MUST use Jira's latest `resolutiondate` and count each issue at most once; an issue reopened by clearing its resolution is open and is not counted as resolved again until re-resolved.
@@ -128,8 +128,8 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 - **Ticket**: A Jira issue in scope, identified by issue key and containing only the approved summary, priority, status, current assignee, assignee at latest resolution, created/resolved dates, and resolved state.
 - **SLA Measurement**: A named SLA goal and its elapsed duration, breach state, and ongoing state for a ticket.
-- **Confluence Activity**: A page creation, page edit, or comment event attributed to a person, date, page, and space.
-- **Team Member**: A roster entry mapping an Atlassian account ID to a display name.
+- **Team Member**: An effective-dated roster entry mapping an Atlassian account ID to a display name and membership interval.
+- **Confluence Activity**: A page-version or comment-creation event identified by a stable event key and containing only its timestamp, original author, activity type, page ID, and space key.
 - **Reporting Window**: The fixed rolling 90-day interval used for historical data collection and dashboard filtering; current backlog is a separate snapshot of all in-scope open issues regardless of age.
 
 ## Success Criteria
@@ -172,6 +172,12 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - Date filtering uses Jira `created` for created-ticket counts and SLA inclusion, latest `resolutiondate` for resolved-ticket counts, and activity date for Confluence events.
 - Priority filters Jira ticket metrics, including current backlog, but not Confluence activity. The restricted people view's person filter matches the assignee at latest resolution for ticket throughput and the author for Confluence events; the team view has no person filter. Current backlog is current state, independent of date range, but responds to priority.
 
+### T005 - Confluence events and roster attribution (approved 2026-12-03)
+
+- Count each Confluence page version once: version 1 is `page_created`, later versions are `page_edited`, using that version's timestamp and author. Deduplicate by page ID and version number.
+- Count each source-returned comment and reply once, using its original creation timestamp and author. Edits are not new events; preserve an event already collected if the comment is later deleted. Deduplicate by comment ID. Comments deleted before collection may not be available from the source.
+- Use an effective-dated roster and membership on the event date. Preserve historical events for members who later leave. Exclude events with no eligible roster match from per-person and team totals; report only their aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
+
 ## Assumptions
 
 - The team consists of 10 people. Only users authorized for the Delivery Manager role may access individual-level views.
@@ -186,7 +192,6 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 Resolve the following before finalizing the plan:
 
-1. How are Confluence events and roster changes/unmapped users handled? (T005)
-2. Which privacy controls are required for team aggregates? (T006)
-3. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
-4. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)
+1. Which privacy controls are required for team aggregates? (T006)
+2. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
+3. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)

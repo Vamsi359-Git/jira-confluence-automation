@@ -45,13 +45,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - It states whether current backlog is a current-state value independent of the selected historical date range.
   - **Outcome**: Approved UTC, date-range, SLA inclusion, filter-matrix, and current-backlog behavior is recorded in `spec/specification.md` under FR-010, FR-017, and FR-020.
 
-- [ ] **T005** Define Confluence events and roster attribution.
+- [x] **T005** Define Confluence events and roster attribution.
   - **Description**: Decide which Confluence actions count as activity and how authors map to current and historical roster entries.
   - **Dependencies**: None.
   - **Acceptance criteria**:
-    - Page creation, page edit, and comment counting rules specify source event, timestamp, author, and duplicate handling.
-    - The specification defines treatment of initial page versions, edited/deleted comments, replies, and authors outside the roster.
-    - Roster changes and unmapped/deactivated users have an approved attribution behavior.
+    - Page version 1 counts as creation and each later version as an edit, with version timestamp/author and deduplication by page ID plus version number.
+    - Each available comment and reply counts once on original creation by original author; edits do not count, collected events survive later deletion, comments deleted before collection may be unavailable, and duplicates are removed by comment ID.
+    - The specification defines effective-dated roster attribution, preservation for members who later leave, and exclusion/aggregate diagnostics for unmapped or outside-roster authors.
+  - **Outcome**: Approved rules are recorded in `spec/specification.md` under FR-004 and FR-005.
 
 - [ ] **T006** Approve team-view privacy controls.
   - **Description**: Define the aggregate data and disclosure controls allowed in the shareable team view.
@@ -74,6 +75,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
   - **Dependencies**: None.
   - **Acceptance criteria**:
     - The specification defines who owns non-secret configuration and how invalid configuration is reported.
+    - It confirms whether the team size of 10 is fixed or roster-driven/configurable.
     - Data retention and deletion rules cover reporting records and refresh metadata.
     - The product owner confirms whether React/PostgreSQL replace CSV/Power BI and approves the first-release exclusions.
     - Ticket summary persistence is removed or justified by an approved user need.
@@ -256,10 +258,12 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Description**: Collect and store the approved page creation, edit, and comment events from configured Confluence spaces.
   - **Dependencies**: T005, T012, T021, T022.
   - **Acceptance criteria**:
-    - Page creation, page edit, and comment events follow the approved event and attribution rules.
+    - Version 1 creates one `page_created` event and each later version creates one `page_edited` event using the version timestamp and author, deduplicated by page ID and version number.
+    - Each source-returned comment and reply creates one event using its original creation timestamp and author; edits create no event, previously collected events survive later deletion, and comment IDs prevent duplicates.
+    - Authors are attributed through effective-dated roster membership on the event date; events without an eligible roster match are excluded from metrics and counted only in restricted refresh diagnostics.
     - Stored activity contains only approved metadata and no page body or comment body.
     - Stable event keys prevent duplicates across repeated refreshes.
-    - Fixture tests cover versions, initial page creation, comments/replies, missing roster entries, and pagination.
+    - Fixture tests cover initial and later page versions, comments/replies, edits/deletions, effective-dated roster changes, unmapped/outside-roster authors, and pagination.
 
 ### Feature slice 4: Private people view
 
