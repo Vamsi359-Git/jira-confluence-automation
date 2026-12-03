@@ -63,13 +63,16 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - T004 date/priority filters remain in the team view, with no person filter or additional minimum-range/preset-window restriction.
   - **Outcome**: The approved team-view payload, minimum group size of five, suppression behavior, and filter policy are recorded under T006 in `spec/specification.md` and in clarification finding 6.
 
-- [ ] **T007** Define refresh, freshness, and failure behavior.
+- [x] **T007** Define refresh, freshness, and failure behavior.
   - **Description**: Approve scheduling, cross-source completeness, failure recovery, and user-visible freshness rules.
   - **Dependencies**: None.
   - **Acceptance criteria**:
-    - The specification defines schedule ownership, time zone, overlap behavior, first-run behavior, and retry limits.
-    - It defines when a cross-source refresh is complete, what happens on partial failure, and how the previous complete dataset is preserved.
-    - It defines user-visible freshness/status information and stale-data behavior.
+    - The specification defines an operator-managed daily 02:00 UTC schedule, operator-triggered manual refresh, and single-flight behavior that skips and records overlapping triggers.
+    - It defines complete success as all required Jira/JSM and Confluence collections succeeding, atomic publication, preservation of the prior complete dataset, and unavailable state if a failed first run leaves no complete dataset.
+    - It defines up to three retries after the initial request, exact `Retry-After` handling up to 300 seconds (longer waits fail the current refresh rather than retry early), exponential backoff for network/5xx errors, and no retry for other 4xx errors.
+    - It requires the last-complete timestamp and latest attempt status to be shown and marks data stale when the last complete refresh is over 24 hours old.
+    - It requires sanitized server-side failure logs and explicitly defers proactive notifications and alert routing to operations/runbook ownership.
+  - **Outcome**: Approved refresh schedule, overlap, completion, retry, freshness, and notification-scope rules are recorded under T007 in `spec/specification.md` and clarification findings 10-11.
 
 - [ ] **T008** Confirm configuration, retention, and migration scope.
   - **Description**: Decide who maintains non-secret configuration, how long data is retained, and whether the web app replaces CSV/Power BI.

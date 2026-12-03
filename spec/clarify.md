@@ -8,7 +8,7 @@
 
 ## Assessment
 
-The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, reporting-window policy, date/filter semantics, Confluence event rules, and team-view privacy controls were unresolved; T001-T006 have since approved those decisions. Other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
+The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, reporting-window policy, date/filter semantics, Confluence event rules, team-view privacy controls, and refresh behavior were unresolved; T001-T007 have since approved those decisions. T008 remains open before its dependent schema, retention, and migration work can start.
 
 ## P0 - Resolve Before Implementation
 
@@ -100,7 +100,7 @@ The specification names page-created, page-edited, and comment activity but does
 
 The daily schedule is retained from the source requirement, but the implementation now has a different architecture than the original Windows Task Scheduler plus export script. The spec does not define the schedule time/time zone, first backfill, missed or overlapping runs, manual refresh, retry limits, or whether Jira and Confluence updates succeed or roll back together. "Last known complete dataset" and "atomic" are not defined across the two sources.
 
-**Clarify**: Define the refresh trigger and ownership, time zone, overlap behavior, first-run behavior, retry limits, and whether a snapshot is complete only when both Jira/JSM and Confluence finish successfully.
+**Resolution (T007, approved 2026-12-03)**: Use an operator-managed daily schedule at 02:00 UTC and allow an operator-triggered manual one-off refresh. Allow only one active refresh; skip and record overlapping triggers. A refresh is complete only when all required Jira/JSM and Confluence collections succeed, and publish the new dataset atomically only after complete success. On failure preserve the last complete dataset and record the failed attempt; if the first run fails, publish nothing and show data as unavailable. Allow up to three retries after the initial request for HTTP 429, network, and HTTP 5xx errors; respect `Retry-After` up to 300 seconds and fail the current refresh rather than retry early when the requested wait exceeds 300 seconds. Use exponential backoff for network/5xx errors and do not retry other 4xx responses.
 
 ### 11. Stale data and refresh failure presentation
 
@@ -108,7 +108,7 @@ The daily schedule is retained from the source requirement, but the implementati
 
 The interface must distinguish stale or unavailable data, but there is no freshness threshold, required last-success timestamp, definition of stale, or user-facing failure behavior. It is also unclear whether a complete Jira refresh with a failed Confluence refresh is shown as wholly stale, partially available, or unavailable.
 
-**Clarify**: Define freshness expectations, what status and timestamp users see, how partial-source failures are presented, and who receives actionable failure details. Keep technical logging details in the plan while specifying user-visible behavior here.
+**Resolution (T007, approved 2026-12-03)**: Show the last complete refresh timestamp and latest attempt status. Mark the data stale when the last complete refresh is more than 24 hours old. On a failed refresh, preserve the previous complete dataset and report the failed attempt; if no complete dataset exists, show the dashboard as unavailable. Record sanitized server-side failure logs; do not send proactive notifications in the first release. Operations owns alert routing and will document it in the runbook.
 
 ### 12. Data retention and deletion
 
@@ -184,5 +184,5 @@ The specification assumes PostgreSQL and the React dashboard replace the CSV/Pow
 2. Approve metric formulas and attribution rules (T002 approved).
 3. Define historical ticket selection, current-backlog scope, and the 90-day window (T003 approved).
 4. Define date/filter behavior (T004 approved).
-5. Resolve Confluence event counting and roster behavior (T005 approved), team-view privacy (T006 approved), refresh behavior (T007), and configuration, retention, and migration scope (T008).
+5. Resolve Confluence event counting and roster behavior (T005 approved), team-view privacy (T006 approved), refresh behavior (T007 approved), and configuration, retention, and migration scope (T008).
 6. Finalize any remaining measurable quality targets before implementation acceptance.

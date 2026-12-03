@@ -22,7 +22,7 @@
 | T004 | Approve date and filter semantics | Medium | **High** - incorrect implementation of the approved UTC boundaries or filter matrix can make dashboard totals disagree | None |
 | T005 | Define Confluence events and roster attribution | High | **High** - incorrect page/comment event logic or effective-dated roster mapping can miscount or reattribute history | None |
 | T006 | Approve team-view privacy controls | High | **High** - omitted or incorrect API-side suppression can expose low-cell values; repeated overlapping queries remain an inference risk | None |
-| T007 | Define refresh, freshness, and failure behavior | High | **High** - unclear completeness rules can publish partial or stale data as current | None |
+| T007 | Define refresh, freshness, and failure behavior | High | **High** - incorrect overlap, retry, or publication handling can expose partial data or leave the dashboard stale | None |
 | T008 | Confirm configuration, retention, and migration scope | Medium | **High** - retention or CSV/Power BI decisions affect schema, privacy, and project scope | None |
 | T009 | Update and approve the feature specification | Medium | **High** - implementation can encode unresolved assumptions if the spec is not authoritative | T001-T008 |
 | T010 | Create backend and shared package manifests and scripts | Medium | **Medium** - workspace/dependency choices can complicate builds and CI | None |
@@ -57,7 +57,7 @@ Prioritize by value and risk without bypassing prerequisites. "High gain" here m
 
 ### Start two tracks immediately
 
-1. **Decision track: T007-T008, then T009.** T001-T006 have been approved; resolve the remaining refresh, configuration, retention, and migration decisions. Approve the consolidated specification in T009 only after T007-T008 are recorded.
+1. **Decision track: T008, then T009.** T001-T007 have been approved; resolve the remaining configuration, retention, and migration decisions. Approve the consolidated specification in T009 only after T008 is recorded.
 2. **Foundation track: T010, followed by T013, T011, and T014.** T010 is a medium-risk, high-gain workspace enabler. After it, prioritize T013 as the low-risk, high-gain API-skeleton quick win. T011 enables local database work; T014 is higher risk but high value and must be completed before source integrations. Complete T012 after T009 and T011, then T015 after all Phase 1 backend prerequisites.
 
 The decision track should proceed while setup work is underway; it should not be postponed until after scaffolding. Conversely, do not implement domain rules before T009 approves them.
@@ -79,7 +79,7 @@ The decision track should proceed while setup work is underway; it should not be
 
 ### Blocking decisions remain open
 
-The feature specification remains marked Draft. T001-T006 have approved the authentication/audience, ticket/SLA metric, ticket-scope, reporting-window, date/filter, Confluence-event, roster-attribution, and team-view privacy rules. T007-T008 remain open for refresh behavior, configuration, retention, and migration. T009 and dependent domain work must wait until those decisions are recorded.
+The feature specification remains marked Draft. T001-T007 have approved the authentication/audience, ticket/SLA metric, ticket-scope, reporting-window, date/filter, Confluence-event, roster-attribution, team-view privacy, and refresh rules. T008 remains open for configuration, retention, and migration. T009 and dependent domain work must wait until that decision is recorded.
 
 ### Reporting window and ticket scope (resolved by T003)
 
@@ -109,7 +109,7 @@ T003 fixes historical collection at a rolling 90 days, selects historical ticket
 
 ## Recommended Follow-Up
 
-1. Resolve T007-T008 while continuing low-risk foundation work; approve T009 before domain-level implementation.
+1. Resolve T008 while continuing low-risk foundation work; approve T009 before domain-level implementation.
 2. Add explicit tasks for the data model, API contracts, Atlassian API research, configuration schema, and retention enforcement.
 3. Add a conditional task to remove or repurpose legacy CSV placeholders if T008 confirms the CSV/Power BI replacement.
 4. Correct the Phase 1/2 and Phase 3 task dependencies so the graph matches the plan.
