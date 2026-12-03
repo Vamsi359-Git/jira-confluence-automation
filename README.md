@@ -39,6 +39,14 @@ docker-compose ps
 
 The Compose service uses PostgreSQL 15, binds only to localhost, persists data in a named volume, and reports health via `pg_isready`. `DATABASE_URL` is read by the API from `.env`; run `npm run dev:api` to start the API with that environment loaded. To stop the service, run `docker-compose down`; the named volume remains unless explicitly removed.
 
+After PostgreSQL is healthy, create or upgrade the reporting schema with:
+
+```powershell
+npm run db:migrate
+```
+
+This applies pending versioned migrations from `apps/api/migrations/` using `DATABASE_URL` from the root `.env`. To roll back the latest migration in local development, run `npm run db:rollback`.
+
 ### Frontend preview
 
 Start the frontend development server with:

@@ -155,6 +155,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **SC-006**: Stored reporting records contain none of the ticket-description or page-body fixture values.
 - **SC-007**: A failed or partial refresh does not replace the last complete dataset and is not presented as a successful current refresh.
 - **SC-008**: Date, priority, and person-filter results match the approved metric-specific fixture matrix in FR-010. Current backlog remains independent of date filtering and responds to priority filtering.
+- **SC-009**: Retention tests show that expired historical records and unnecessary roster history are purged; open tickets outside the historical window remain only while open and in scope, while tickets still eligible under FR-002 remain only for that window; refresh-attempt metadata older than 90 days is purged; and backup expiry does not outlast the records it contains.
 
 ## Approved Decisions
 

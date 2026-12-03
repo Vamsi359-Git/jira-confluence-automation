@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Draft - implementation is gated on specification clarifications
+**Status**: Approved for implementation
 
 **Specification**: [Feature specification](./specification.md)
 
@@ -16,7 +16,7 @@
 
 Deliver the Module 08 contributor analytics capability as a React 18/Vite web application with a Node.js/Express backend and PostgreSQL 15 via Docker. Keep Jira/JSM and Confluence integrations server-side, preserve the approved privacy boundary, and publish dashboard data only after a complete, validated refresh.
 
-The plan builds on the committed placeholder structure under `apps/`, `packages/`, `config/`, and `data/`. The previous CSV/Power BI flow is assumed to be replaced, as stated in the specification; confirm that product decision before removing or repurposing the existing CSV-related placeholders.
+The plan builds on the committed placeholder structure under `apps/`, `packages/`, `config/`, and `data/`. T008 confirms React/PostgreSQL replaces the CSV/Power BI flow for the first release. Retire or repurpose legacy CSV-related placeholders only after the web replacement is accepted.
 
 ## 2. Technical Approach
 
@@ -48,7 +48,7 @@ During the data-volume spike, choose between a full rolling-window rebuild and i
 
 ## 3. Delivery Phases and Milestones
 
-The four phases proceed in order. Resolve the blocking product decisions in [clarify.md](./clarify.md) before implementing dependent data contracts, metric rules, or access controls. Backend and frontend scaffolding may begin while those decisions are being finalized, but must not hard-code unresolved behavior. No calendar estimates are assigned because team capacity and release dates were not provided.
+The four phases proceed in order. Product decisions T001-T008 are approved and recorded in [specification.md](./specification.md); no domain behavior remains blocked on clarification. Verify Atlassian API behavior and permissions at T021 before source-client implementation, and agree measurable quality targets at T033 before final acceptance. No calendar estimates are assigned because team capacity and release dates were not provided.
 
 ### Phase 1 - Backend setup (database and API skeleton)
 
@@ -129,19 +129,19 @@ For each slice:
 
 | Phase | Primary requirements and criteria |
 |---|---|
-| Phase 1 - Backend setup | NFR-001-NFR-004; database and API foundation for FR-001-FR-020 |
+| Phase 1 - Backend setup | NFR-001-NFR-004; database and API foundation for FR-001-FR-021 |
 | Phase 2 - Frontend setup | User Stories 1-3 route and application-shell foundation |
-| Phase 3 - Feature implementation | User Stories 1-4; FR-001-FR-020; SC-001-SC-008 |
-| Phase 4 - Integration and testing | NFR-002-NFR-005; SC-001-SC-008; constitution verification principles |
+| Phase 3 - Feature implementation | User Stories 1-4; FR-001-FR-021; SC-001-SC-008 |
+| Phase 4 - Integration and testing | NFR-002-NFR-005; FR-021; SC-001-SC-008; constitution verification principles |
 
 ## 5. Risks, Dependencies, and Guardrails
 
-- **Unresolved product decisions**: Authentication, metric formulas, backlog selection, privacy treatment, and retention affect schema and API contracts. Close them before implementing those contracts.
+- **Approved product decisions**: Authentication, metric formulas, backlog selection, privacy treatment, configuration ownership, retention, and first-release scope are recorded in T001-T008. Preserve them in schema and API contracts; do not re-open them as implementation assumptions.
 - **Atlassian API volume and latency**: SLA lookup per ticket and Confluence version history may be expensive. Measure expected request counts, respect rate limits, and add caching only with a documented freshness/invalidation rule.
 - **Data completeness**: JSM and Confluence can fail independently. Do not mix an incomplete new snapshot with a prior complete one unless the product owner explicitly approves partial-source availability.
 - **Identity changes**: Atlassian account IDs and team membership can change or be unmapped. Preserve attribution only according to the approved roster-history rules.
 - **Privacy**: Keep individual data behind server-side authorization; do not assume that removing names from an aggregate alone prevents re-identification.
-- **Scope control**: Keep ticket-to-knowledge linking, documentation freshness checks, backlog ageing, reopened-ticket metrics, and non-SLA response/resolution-time metrics out of the first release unless explicitly approved.
+- **Scope control**: Keep ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, separate reopened-ticket analytics, response/resolution duration statistics outside the approved SLA measures, CSV export, and continued Power BI support out of the first release. Reopened-ticket state handling remains required.
 - **No live-data test dependency**: Routine CI and tests use synthetic/sanitized fixtures. Any optional non-production integration smoke test must be isolated and must not expose credentials or personal data.
 
 ## 6. Definition of Done
@@ -151,4 +151,5 @@ For each slice:
 - Refreshes are repeatable, rate-limit aware, and never publish partial data as complete.
 - Private and shareable views enforce the approved access and privacy rules at the API boundary.
 - Only approved, necessary data is persisted; credentials and sensitive payloads are absent from logs and browser code.
+- FR-021 retention and backup-expiry requirements are verified; supported browsers/devices and measurable quality targets are agreed and tested.
 - The operations documentation and deployment configuration are reviewed, and no blocking clarification remains.

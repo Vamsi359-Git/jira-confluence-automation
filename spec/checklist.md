@@ -8,7 +8,7 @@
 
 This review evaluates the dashboard application in `apps/` and `packages/`, its configuration, and Docker setup. The standalone Python utilities are noted where relevant but are not treated as integrated dashboard features.
 
-**Summary**: The repository builds and its current scaffold tests pass, but the dashboard is still a preview. The API dashboard/refresh routes, services, and Atlassian clients are empty; the pages contain placeholders; there is no reporting schema or migration. Consequently, most functional requirements are not implemented and cannot be behaviorally verified. T007's refresh policy and T008/T009's configuration, retention, and first-release scope decisions are approved, but the corresponding behavior remains unimplemented.
+**Summary**: The repository builds and its current scaffold tests pass, but the dashboard is still a preview. The initial versioned reporting schema is now in place, while API dashboard/refresh routes, services, and Atlassian clients remain empty and pages contain placeholders. Consequently, most functional requirements are not implemented and cannot be behaviorally verified. T007/T008 policies are approved but their runtime behavior remains unimplemented.
 
 **Status meanings**: “Implemented” describes code in the current dashboard; “Works” is based on behavior exercised by tests or directly observable in the implementation. A passing build is not evidence that a feature works.
 
@@ -17,6 +17,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 - `npm test`: passed, 4 API scaffold tests in [app.test.mjs](../apps/api/test/app.test.mjs) and 3 frontend route-render tests in [App.test.tsx](../apps/web/src/App.test.tsx).
 - `npm run build`: passed for shared, API, and web workspaces.
 - `npm run typecheck`: passed for all workspaces.
+- `npm run db:migrate`: applied the versioned schema to local PostgreSQL; a fresh isolated schema and rollback were also verified, and invalid database configuration returned a nonzero failure.
 - These tests cover health/error responses and placeholder page rendering, not dashboard data, Atlassian integration, authorization, privacy, or refresh behavior.
 
 ## Triage and disposition
@@ -27,6 +28,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 - **Out of scope (approved)**: CSV delivery/export and continued Power BI support; ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, separate reopened-ticket analytics, and response/resolution duration statistics outside the approved SLA measures; proactive refresh-failure notifications. Legacy CSV components may be retired or repurposed only after the web replacement is accepted. The standalone Python utilities are not integrated dashboard requirements.
 - **Nice-to-have**: None of the listed unchecked requirements is merely cosmetic polish. Visual refinements beyond the required feature states can wait until functional behavior exists.
 - **Implementation gate**: T001-T009 are complete and the specification is approved for implementation. Continue in task/dependency order. Atlassian API/permission research is assigned to T021, and supported browsers/devices plus measurable accessibility/performance/availability targets must be agreed before T033 acceptance.
+- **Progress**: T012's initial schema/migration is implemented and verified. FR-021's retention purge, refresh behavior, source integration, metrics, and access controls remain implementation gaps.
 
 ## User-story acceptance scenarios
 
@@ -53,7 +55,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 | Requirement | Implemented? | Does it work? / evidence |
 |---|---|---|
 | FR-001: Non-secret source configuration and fixed 90-day window | No | [load-config.ts](../apps/api/src/config/load-config.ts) and [config.example.yaml](../config/config.example.yaml) are empty; no source configuration validation. |
-| FR-002: Jira historical tickets, separate open backlog, approved fields | No | [jira.client.ts](../apps/api/src/clients/jira.client.ts), dashboard service, and refresh service are empty; no reporting schema. |
+| FR-002: Jira historical tickets, separate open backlog, approved fields | No | The migration defines the approved ticket storage fields, but [jira.client.ts](../apps/api/src/clients/jira.client.ts), dashboard service, and refresh service are empty; no Jira ingestion is implemented. |
 | FR-003: Retrieve and retain relevant JSM SLA measurements | Partial — legacy standalone fetch utility | [fetch_sla.py](../tools/fetch_sla.py) fetches CSV data but is not connected to the app or tested against app behavior. |
 | FR-004: Page-version/comment events, stable deduplication, minimal fields | Partial — legacy page-version utility only | [confluence_page_events.py](../tools/confluence_page_events.py) derives page create/edit events, but has no comments, stable version/comment keys, or app integration. |
 | FR-005: Effective-dated roster attribution and restricted diagnostics | No | No roster/configuration, attribution, or diagnostics implementation. |
@@ -72,15 +74,15 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 | FR-018: Resolved state requires resolution and resolution date | No | No Jira state classifier; legacy CSV metrics rely on an `is_resolved` field. |
 | FR-019: Attribute resolution to assignee at latest resolved transition | No | No issue-history retrieval or resolution-time assignee attribution. |
 | FR-020: UTC reporting time zone | No | No app date processing or UTC trend buckets. |
-| FR-021: Retention/purge rules for reporting records, roster history, refresh metadata, and backups | No | No reporting-store retention or purge behavior exists; schema and refresh persistence are not implemented. |
+| FR-021: Retention/purge rules for reporting records, roster history, refresh metadata, and backups | Partial — schema foundation | Snapshot, roster, and refresh-attempt records are modeled, but scheduled purge and backup expiry behavior are not implemented. |
 
 ## Non-functional requirements
 
 | Requirement | Implemented? | Does it work? / evidence |
 |---|---|---|
 | NFR-001: React 18/Vite, Node/Express, PostgreSQL 15 via Docker | Yes — foundation | Workspace manifests, [compose.yaml](../compose.yaml), build, and typecheck confirm the stack is configured. The tests do not verify a live PostgreSQL-backed dashboard. |
-| NFR-002: Referential consistency and atomic refresh visibility | No | No reporting schema, writes, or refresh transaction. |
-| NFR-003: Least privilege and data minimization | Partial / not verifiable | No Atlassian data flow exists; authorization and persisted-field controls are absent. |
+| NFR-002: Referential consistency and atomic refresh visibility | Partial | The initial schema defines keys and foreign-key relationships; no refresh writes or atomic publication transaction exists. |
+| NFR-003: Least privilege and data minimization | Partial / not verifiable | The schema excludes ticket summaries, source bodies, and unrelated fields, but no Atlassian ingestion or authorization boundary exists. |
 | NFR-004: Routine tests use sanitized data and no production credentials | Partial | Current API/UI tests run without Atlassian credentials or production data, but there are no feature-specific synthetic/sanitized fixtures or metric tests. |
 | NFR-005: View 90 days and select at least a 30-day range | No | The overview displays a static “Rolling 90 days” label, but no date-range control or data exists. |
 
@@ -93,9 +95,10 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 | SC-003: Repeated refresh is complete, consistent, and duplicate-free | No | No refresh persistence or idempotency tests. |
 | SC-004: 429 retry honors `Retry-After` and collects all fixture pages | Partial — utility code only | Some standalone utilities implement retries/pagination, but no application-level fixture test verifies this criterion. |
 | SC-005: Authorization and team suppression prevent individual-data exposure | No | No authorization implementation, aggregate API, or suppression tests. |
-| SC-006: Prohibited source-body fields are absent from stored records | Not verifiable | No reporting storage or ingestion path to inspect. |
+| SC-006: Prohibited source-body fields are absent from stored records | Partial / not verifiable | The initial schema has no description, page-body, or comment-body columns; there is no ingestion path yet to verify persisted source values. |
 | SC-007: Failed refresh preserves last complete data and reports stale status | No | No refresh/data-status implementation or tests. |
 | SC-008: Date/priority/person filter matrix matches fixtures | No | No implemented filters or metric fixtures. |
+| SC-009: Retention purges historical data/metadata and bounds backup expiry | No | No purge behavior or backup-retention operational checks exist. |
 
 ## Edge-case coverage
 
@@ -114,4 +117,4 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 
 ## Overall conclusion
 
-The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses and rendering three placeholder routes. The most important implementation gaps are source configuration and clients, reporting schema/persistence, retention, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007/T008 policies are approved but not implemented; T009 is complete, so implementation may proceed in task/dependency order.
+The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses, rendering three placeholder routes, and applying the initial reporting-schema migration. The most important implementation gaps are source configuration and clients, data ingestion/persistence, retention purging, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007/T008 policies are approved but not implemented; T009 and T012 are complete, so implementation may proceed in task/dependency order.

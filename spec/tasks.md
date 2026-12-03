@@ -112,13 +112,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - Database credentials are supplied locally and are not committed.
     - The API can connect to the database using environment-based configuration.
 
-- [ ] **T012** Establish migrations and the approved initial schema.
+- [x] **T012** Establish migrations and the approved initial schema.
   - **Description**: Add reviewable database migrations and create the approved initial domain schema.
   - **Dependencies**: T009, T011.
   - **Acceptance criteria**:
     - A versioned migration tool is configured and its usage is documented.
     - The initial schema reflects approved entities, stable keys, relationships, and retention rules, and does not persist ticket summaries.
     - A clean database can be migrated successfully, and migration failure is surfaced.
+  - **Outcome**: Added the versioned PostgreSQL migration runner and initial snapshot/reporting schema; verified migration, repeat execution, rollback, and explicit failure behavior against local PostgreSQL.
 
 - [x] **T013** Complete the Express API skeleton.
   - **Description**: Provide a running Express server with route registration, health checks, and standard error handling.
@@ -213,7 +214,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
     - A failed or partial source run leaves the last complete dataset available and records an unsuccessful outcome.
     - Refresh status supports the approved current, stale, unavailable, and failed states.
     - The approved daily schedule can be exercised deterministically in tests.
-    - Expired reporting rows, no-longer-needed roster history, and refresh-attempt metadata are purged according to FR-021; tests verify the 90-day boundaries.
+    - Expired reporting rows, no-longer-needed roster history, and refresh-attempt metadata are purged according to FR-021; tests verify the 90-day boundaries and SC-009.
 
 ### Feature slice 1: Jira ticket overview
 
@@ -338,7 +339,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Description**: Prepare operating and release documentation and confirm implementation traceability and stakeholder readiness.
   - **Dependencies**: T031-T033.
   - **Acceptance criteria**:
-    - Configuration, secret provisioning, refresh schedule, monitoring, troubleshooting, backup/restore, and release steps are documented.
+    - Configuration, secret provisioning, refresh schedule, monitoring, troubleshooting, backup/restore, and release steps are documented; backup expiry does not outlast the records contained.
     - Every feature requirement maps to a passing test or documented operational check.
     - After the web replacement is accepted, legacy CSV placeholders are retired or repurposed according to the approved first-release scope.
     - No blocking clarification remains and product/operations owners accept the release boundaries.

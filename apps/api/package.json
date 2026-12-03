@@ -7,11 +7,14 @@
     "typecheck": "tsc --noEmit --project tsconfig.json",
     "lint": "eslint src",
     "test": "npm run build && node --test test/app.test.mjs",
+    "db:migrate": "node --env-file-if-exists=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js up",
+    "db:rollback": "node --env-file-if-exists=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js down",
     "dev": "node --env-file-if-exists=../../.env --watch src/server.ts",
     "start": "node --env-file-if-exists=../../.env dist/server.js"
   },
   "dependencies": {
     "express": "^5.1.0",
+    "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1"
   }
 }
