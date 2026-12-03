@@ -51,7 +51,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
   - **Acceptance criteria**:
     - Page version 1 counts as creation and each later version as an edit, with version timestamp/author and deduplication by page ID plus version number.
     - Each available comment and reply counts once on original creation by original author; edits do not count, collected events survive later deletion, comments deleted before collection may be unavailable, and duplicates are removed by comment ID.
-    - The specification defines effective-dated roster attribution, preservation for members who later leave, and exclusion/aggregate diagnostics for unmapped or outside-roster authors.
+    - The specification defines start-inclusive/end-exclusive roster intervals, attribution, preservation for members who later leave, and exclusion/aggregate diagnostics for unmapped or outside-roster authors.
   - **Outcome**: Approved rules are recorded in `spec/specification.md` under FR-004 and FR-005.
 
 - [x] **T006** Approve team-view privacy controls.
@@ -129,13 +129,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - Health/readiness and consistent not-found/error handling are available.
     - API errors do not expose credentials or unnecessary personal data.
 
-- [ ] **T014** Add server configuration and secret safeguards.
+- [x] **T014** Add server configuration and secret safeguards.
   - **Description**: Validate server configuration and ensure Atlassian credentials are only available to server-side code.
   - **Dependencies**: T010.
   - **Acceptance criteria**:
     - Required non-secret configuration is loaded from `config/config.yaml` and validated at startup with field-specific actionable errors; invalid configuration fails closed.
     - Atlassian credentials are read only by the backend from environment variables.
     - `.env.example` contains placeholders only, local secret files are ignored, and credentials are absent from logs.
+  - **Outcome**: Added strict YAML configuration validation for source URLs, JQL, spaces, and effective-dated roster; API startup fails closed when the local config is missing or invalid. Added safe example configuration and ignored the operator-managed local file.
 
 - [ ] **T015** Verify backend foundation checks.
   - **Description**: Establish automated verification for backend compilation, static checks, startup, and database connectivity.

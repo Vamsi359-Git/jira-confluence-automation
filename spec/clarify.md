@@ -126,7 +126,7 @@ A rolling 90-day collection/filter window does not say whether older rows are de
 
 FR-005 prevents silent attribution but does not say whether an unmapped user's activity is excluded, shown in an "unknown" group, treated as a refresh error, or exposed for roster maintenance. The spec also does not define what happens when the roster changes, an account is renamed/deactivated, or a team member leaves. It is unclear whether the team size of 10 is fixed or descriptive.
 
-**Resolution (T005, approved 2026-12-03)**: Use the effective-dated roster entry active on the event date for both display-name mapping and membership. Preserve historical events for members who later leave. Exclude events without an eligible roster match from per-person and team totals; report only an aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
+**Resolution (T005, approved 2026-12-03)**: Use the effective-dated roster entry active on the event date for both display-name mapping and membership. Roster intervals are start-inclusive and end-exclusive, so adjacent intervals may meet at a boundary date without overlapping. Preserve historical events for members who later leave. Exclude events without an eligible roster match from per-person and team totals; report only an aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
 
 **Resolution (T008, approved 2026-12-03)**: The effective-dated roster is authoritative and roster-driven; 10 is the current planning size, not a hard limit.
 

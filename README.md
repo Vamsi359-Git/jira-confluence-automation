@@ -28,6 +28,14 @@ npm run dev:api
 
 The API listens on port 3000 by default; set `PORT` to use another port. Check `GET /health/live` for process liveness and `GET /health/ready` for API and database readiness.
 
+The API requires a valid non-secret `config/config.yaml` at startup. Copy `config/config.example.yaml` to `config/config.yaml` and replace the example URLs, JQL scope, spaces, and roster. Roster intervals use start-inclusive/end-exclusive dates, and intervals for the same account must not overlap. In PowerShell:
+
+```powershell
+Copy-Item config/config.example.yaml config/config.yaml
+```
+
+The local file is git-ignored; keep Atlassian credentials in environment variables only.
+
 ### Local PostgreSQL
 
 Copy `.env.example` to `.env`, replace the placeholder password with a local random password in both `POSTGRES_PASSWORD` and `DATABASE_URL`, then run:

@@ -1,0 +1,15 @@
+jira:
+  baseUrl: https://example.atlassian.net
+  scopeJql: project = EXAMPLE
+
+confluence:
+  baseUrl: https://example.atlassian.net/wiki
+  spaces:
+    - EXAMPLE
+
+teamRoster:
+  - accountId: example-account-id
+    displayName: Example Team Member
+    effectiveFrom: "2026-01-01"
+    effectiveTo: null # Exclusive end date; null means the interval is open-ended.
+    isMember: true

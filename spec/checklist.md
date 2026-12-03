@@ -8,7 +8,7 @@
 
 This review evaluates the dashboard application in `apps/` and `packages/`, its configuration, and Docker setup. The standalone Python utilities are noted where relevant but are not treated as integrated dashboard features.
 
-**Summary**: The repository builds and its current scaffold tests pass, but the dashboard is still a preview. The initial versioned reporting schema is now in place, while API dashboard/refresh routes, services, and Atlassian clients remain empty and pages contain placeholders. Consequently, most functional requirements are not implemented and cannot be behaviorally verified. T007/T008 policies are approved but their runtime behavior remains unimplemented.
+**Summary**: The repository builds and its current scaffold tests pass, but the dashboard is still a preview. The initial versioned reporting schema and fail-closed configuration loader are in place, while API dashboard/refresh routes, services, and Atlassian clients remain empty and pages contain placeholders. Consequently, most functional requirements are not implemented and cannot be behaviorally verified. T007 refresh and T008 retention policies are approved but their runtime behavior remains unimplemented.
 
 **Status meanings**: “Implemented” describes code in the current dashboard; “Works” is based on behavior exercised by tests or directly observable in the implementation. A passing build is not evidence that a feature works.
 
@@ -18,6 +18,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 - `npm run build`: passed for shared, API, and web workspaces.
 - `npm run typecheck`: passed for all workspaces.
 - `npm run db:migrate`: applied the versioned schema to local PostgreSQL; a fresh isolated schema and rollback were also verified, and invalid database configuration returned a nonzero failure.
+- `npm run start:api` without `config/config.yaml`: failed before listening with an actionable copy/configuration message.
 - These tests cover health/error responses and placeholder page rendering, not dashboard data, Atlassian integration, authorization, privacy, or refresh behavior.
 
 ## Triage and disposition
@@ -28,7 +29,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 - **Out of scope (approved)**: CSV delivery/export and continued Power BI support; ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, separate reopened-ticket analytics, and response/resolution duration statistics outside the approved SLA measures; proactive refresh-failure notifications. Legacy CSV components may be retired or repurposed only after the web replacement is accepted. The standalone Python utilities are not integrated dashboard requirements.
 - **Nice-to-have**: None of the listed unchecked requirements is merely cosmetic polish. Visual refinements beyond the required feature states can wait until functional behavior exists.
 - **Implementation gate**: T001-T009 are complete and the specification is approved for implementation. Continue in task/dependency order. Atlassian API/permission research is assigned to T021, and supported browsers/devices plus measurable accessibility/performance/availability targets must be agreed before T033 acceptance.
-- **Progress**: T012's initial schema/migration is implemented and verified. FR-021's retention purge, refresh behavior, source integration, metrics, and access controls remain implementation gaps.
+- **Progress**: T012's schema/migration and T014's fail-closed configuration are implemented and verified. FR-021's retention purge, refresh behavior, source integration, metrics, and access controls remain implementation gaps.
 
 ## User-story acceptance scenarios
 
@@ -54,7 +55,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 
 | Requirement | Implemented? | Does it work? / evidence |
 |---|---|---|
-| FR-001: Non-secret source configuration and fixed 90-day window | No | [load-config.ts](../apps/api/src/config/load-config.ts) and [config.example.yaml](../config/config.example.yaml) are empty; no source configuration validation. |
+| FR-001: Non-secret source configuration and fixed 90-day window | Partial | [load-config.ts](../apps/api/src/config/load-config.ts) validates non-secret URLs, non-empty JQL, spaces, and effective-dated roster at startup; source clients do not yet use the config and JQL semantics are not validated against Jira. |
 | FR-002: Jira historical tickets, separate open backlog, approved fields | No | The migration defines the approved ticket storage fields, but [jira.client.ts](../apps/api/src/clients/jira.client.ts), dashboard service, and refresh service are empty; no Jira ingestion is implemented. |
 | FR-003: Retrieve and retain relevant JSM SLA measurements | Partial — legacy standalone fetch utility | [fetch_sla.py](../tools/fetch_sla.py) fetches CSV data but is not connected to the app or tested against app behavior. |
 | FR-004: Page-version/comment events, stable deduplication, minimal fields | Partial — legacy page-version utility only | [confluence_page_events.py](../tools/confluence_page_events.py) derives page create/edit events, but has no comments, stable version/comment keys, or app integration. |
@@ -111,10 +112,10 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 | Missing assignee/date, unknown priority, status/resolution disagreement | No | No ticket ingestion/classification/filter logic. |
 | Ongoing/missing/duplicate/unclassifiable SLA data | No | No app SLA processing; legacy behavior does not match the approved rules. |
 | Missing page versions, pre-collection comment deletion, unmapped author | Partial — page versions only | No comment collection, roster mapping, or diagnostics in the app. |
-| Invalid roster or JQL | No | No configuration schema or validation. |
+| Invalid roster or JQL | Partial | Roster shape/dates/overlaps and required JQL fields are validated at startup; JQL syntax and source validity await T021 integration. |
 | Empty reporting window and UTC boundary dates | No | No app date/filter implementation. |
 | Direct attempt to retrieve individual data from team view/API | No | No access-control middleware or team API to enforce the boundary. |
 
 ## Overall conclusion
 
-The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses, rendering three placeholder routes, and applying the initial reporting-schema migration. The most important implementation gaps are source configuration and clients, data ingestion/persistence, retention purging, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007/T008 policies are approved but not implemented; T009 and T012 are complete, so implementation may proceed in task/dependency order.
+The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses, rendering three placeholder routes, applying the initial reporting-schema migration, and validating operator configuration. The most important implementation gaps are source-client use of configuration, data ingestion/persistence, retention purging, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007/T008 policies are approved but not implemented; T009, T012, and T014 are complete, so implementation may proceed in task/dependency order.

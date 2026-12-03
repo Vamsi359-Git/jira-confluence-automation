@@ -1,5 +1,8 @@
 import { app } from "./app.ts";
 import { closeDatabasePool } from "./config/database.ts";
+import { loadConfig } from "./config/load-config.ts";
+
+loadConfig();
 
 const port = Number(process.env.PORT ?? 3000);
 
