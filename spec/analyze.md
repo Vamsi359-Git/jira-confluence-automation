@@ -4,7 +4,7 @@
 
 **Documents**: [Constitution](./constitution.md), [feature specification](./specification.md), [implementation plan](./plan.md), [task breakdown](./tasks.md), and [clarification review](./clarify.md).
 
-**Scope**: Complexity, risks, direct dependencies for all 34 tasks, plus cross-document gaps and inconsistencies. This is an analysis; it does not change the source documents.
+**Scope**: Complexity, risks, direct dependencies for all 34 tasks, plus cross-document gaps and inconsistencies. T008/T009 decisions are now recorded; implementation-artifact gaps are assigned to existing tasks below.
 
 ## Assessment Scale
 
@@ -57,60 +57,57 @@ Prioritize by value and risk without bypassing prerequisites. "High gain" here m
 
 ### Start two tracks immediately
 
-1. **Decision track: T008, then T009.** T001-T007 have been approved; resolve the remaining configuration, retention, and migration decisions. Approve the consolidated specification in T009 only after T008 is recorded.
-2. **Foundation track: T010, followed by T013, T011, and T014.** T010 is a medium-risk, high-gain workspace enabler. After it, prioritize T013 as the low-risk, high-gain API-skeleton quick win. T011 enables local database work; T014 is higher risk but high value and must be completed before source integrations. Complete T012 after T009 and T011, then T015 after all Phase 1 backend prerequisites.
+1. **Decision track: T008, then T009 (complete).** The configuration, retention, and migration decisions are approved, and the specification is implementation-ready. No domain work remains gated on a product decision.
+2. **Foundation track: T010, followed by T013, T011, and T014.** T010 is a medium-risk, high-gain workspace enabler. After it, prioritize T013 as the low-risk, high-gain API-skeleton quick win. T011 enables local database work; T014 is higher risk but high value and must be completed before source integrations. T012 can now proceed after T009 and T011; complete T015 after all Phase 1 backend prerequisites.
 
-The decision track should proceed while setup work is underway; it should not be postponed until after scaffolding. Conversely, do not implement domain rules before T009 approves them.
+The decision track is complete. Domain work may proceed now that T009 has approved the specification; continue to respect the task dependencies below.
 
 ### Continue in dependency order
 
-3. **Frontend shell**: complete Phase 1 through T015, then T016-T020 in dependency order. This follows the plan's stated Phase 1-before-Phase 2 sequence.
-4. **Resolve missing design artifacts before feature code**: add/identify the data model and stable-key design before finalizing T012; verify Atlassian API behavior/permissions before T021; define API contracts as part of T018 before feature API work; make the non-secret configuration schema an explicit output of T014 before T021. Add explicit retention enforcement before considering refresh persistence complete.
+3. **Frontend shell**: T016-T017 scaffolding is already complete. Complete Phase 1 through T015 before remaining API-client/UI-state work in T018-T020, then proceed to feature UI in Phase 3.
+4. **Resolve implementation artifacts within their assigned tasks**: document the data model/stable-key design in T012; define shared API contracts in T018; verify Atlassian API behavior, permissions, volume, and refresh duration before source-client implementation in T021; make the non-secret configuration schema an explicit output of T014; and test retention enforcement in T022.
 5. **Sequential feature slices**: T021 -> T022 -> T023 -> T024 -> T025 -> T026 -> T027 -> T028 -> T029 -> T030. Keep this order so each slice is accepted before the next, as the plan requires.
 6. **Integrated verification**: T031 -> T032 -> T033 -> T034 after the feature slices.
 
-### Dependency corrections needed in `tasks.md`
+### Dependency sequencing in `tasks.md`
 
-- Make T016 depend on T015 (or explicitly revise the plan to allow Phase 2 setup before Phase 1 completes).
-- Make T025 depend on T024 and T027 depend on T026 to enforce the stated one-feature-at-a-time sequence.
-- Record any newly added design-artifact tasks as prerequisites for T012, T018, and T021 rather than leaving those outputs implicit.
+The task graph preserves already-completed T016-T017 scaffold work and gates remaining Phase 2 API-client/UI-state work on T015. T025 depends on T024 and T027 depends on T026, enforcing sequential feature slices. Design artifacts and research are explicit acceptance outputs of T012, T018, T021, T014, and T022, rather than untracked assumptions. T011 remains dependent on T010 as a workspace sequencing choice; this is not a technical blocker.
 
 ## Cross-Document Gaps and Inconsistencies
 
-### Blocking decisions remain open
+### Product decisions are resolved
 
-The feature specification remains marked Draft. T001-T007 have approved the authentication/audience, ticket/SLA metric, ticket-scope, reporting-window, date/filter, Confluence-event, roster-attribution, team-view privacy, and refresh rules. T008 remains open for configuration, retention, and migration. T009 and dependent domain work must wait until that decision is recorded.
+T001-T008 are approved and recorded, and T009 marks the feature specification approved for implementation. Atlassian API research/permissions and measurable browser, accessibility, performance, and availability targets remain explicitly deferred to T021 and T033; these are not product-decision blockers, but must be resolved at those tasks before source integration/final acceptance.
 
 ### Reporting window and ticket scope (resolved by T003)
 
-T003 fixes historical collection at a rolling 90 days, selects historical tickets by `created` or latest `resolutiondate`, and requires a separate all-age query for current open backlog. T023 must preserve that distinction. T008 still needs to decide retention and deletion for older open-ticket records.
+T003 fixes historical collection at a rolling 90 days, selects historical tickets by `created` or latest `resolutiondate`, and requires a separate all-age query for current open backlog. T008 now defines retention: open in-scope tickets remain in the current snapshot only while open/in scope; after closure or leaving scope, retain them only if still eligible for the historical window. FR-021 also requires 90-day refresh metadata retention, pruning unneeded roster history, and backup expiry no later than contained records.
 
-### Task dependencies do not fully enforce the stated sequence
+### Task dependencies now enforce the stated sequence
 
-- The plan says Phase 1 completes before Phase 2, but T016 depends only on T010. It could start before T015 completes. Add a dependency on the Phase 1 completion task (or change the plan to allow parallel setup).
-- The plan says Phase 3 features are implemented one at a time. T025 does not depend on T024, and T027 does not depend on T026, so the task graph allows SLA and Confluence work to start before the preceding feature slice is accepted. Add the missing sequential dependencies or revise the sequencing rule.
-- T011 depends on T010 even though Dockerized PostgreSQL setup is not technically dependent on workspace manifests. This is not a blocker, but it is an avoidable dependency if parallel setup is desired.
+- T016-T017 are already-completed setup scaffolds; remaining Phase 2 work (T018-T019) depends on T015, and T020 depends on those tasks.
+- T025 depends on T024 and T027 depends on T026, so feature slices remain sequential as required by the plan.
+- T011 depends on T010 even though Dockerized PostgreSQL setup is not technically dependent on workspace manifests. This is not a blocker; retain it as the chosen workspace setup order.
 
 ### Missing implementation artifacts or explicit tasks
 
-1. **Domain data model**: The specification lists entities, and T012 creates a schema, but there is no reviewed entity/relationship model documenting keys, history, and retention before migration work. Add a data-model artifact/task or explicitly make it an output of T009/T012.
-2. **API contracts**: The plan requires shared request/response types, but there is no API contract/OpenAPI artifact defining overview, people, team, refresh-status, and error responses. T018 creates a client boundary but does not explicitly approve the contracts. Define the contracts before implementing T024-T030.
-3. **Atlassian API research**: T021 assumes client behavior and scopes can be implemented from the current requirements. Add a bounded research/spike task to verify current Jira/JSM/Confluence API pagination, fields, permissions, comment/version semantics, and rate-limit behavior before client implementation.
-4. **Configuration schema**: FR-001 requires configurable URLs, non-date JQL scope, spaces, and an effective-dated roster. T014 validates server configuration, but no task explicitly defines/implements the non-secret configuration schema or updates `config/config.example.yaml`, including validation feedback for invalid JQL, roster entries, and membership intervals.
-5. **Retention enforcement**: T012 includes retention rules in schema acceptance, but no task explicitly implements and tests deletion/purging of expired reporting records and refresh metadata. Add this to T022 or create a separate retention task after T008.
-6. **Legacy CSV components**: The plan says to confirm before removing or repurposing CSV placeholders, and T008 decides whether CSV/Power BI is retired. No task actually removes or repurposes `apps/api/src/exports/csv.writer.ts` and `apps/api/src/repositories/csv.repository.ts` after that decision.
-7. **Quality-target decision**: T033 requires agreed accessibility, browser, and performance targets, but neither the specification nor T001-T009 assigns a task to approve those targets or explicitly declare them out of scope.
+1. **Domain data model**: T012 must document stable keys, relationships, history, and retention as part of its migration/schema acceptance; no separate task is needed.
+2. **API contracts**: T018 now explicitly defines shared contracts for overview, people, team, refresh-status, and error responses before feature APIs.
+3. **Atlassian API research**: T021 now requires verification of current Jira/JSM/Confluence behavior, permissions, request volume, cache needs, and expected refresh duration before source-client implementation.
+4. **Configuration schema**: T014 must implement and validate the approved `config/config.yaml` schema and update the example configuration, including field-specific startup errors.
+5. **Retention enforcement**: T022 now owns purge behavior and boundary tests for reporting records, roster history, and refresh-attempt metadata under FR-021.
+6. **Legacy CSV components**: T034 now requires retiring or repurposing legacy CSV placeholders only after the web replacement is accepted.
+7. **Quality targets**: T033 now requires agreement on supported browsers/devices and measurable accessibility, performance, and availability targets before acceptance.
 
 ### Privacy and metric risks are represented and testable, with a residual inference risk
 
 - T006 now specifies the allowed team aggregates and API-side suppression threshold: five unique Jira issues for ticket/SLA cells and five distinct contributing roster members for Confluence activity cells, applied after T004 filters. T030 and T032 must verify suppression without leaking values or threshold basis. The approved policy retains the T004 date/priority filters and does not add protection against inference from repeated overlapping queries; this remains a residual privacy risk.
 - T002, T004, and T005 now define metric formulas, filter semantics, Confluence event counting, and roster attribution; T024, T026-T029 must verify those approved rules with fixtures and ensure issue-history and effective-dated roster data are available.
-- Data minimization is generally carried through the plan and tasks, but FR-002 still includes ticket summaries without an approved use. T008 must remove or justify this field before T012/T023 establish persistence.
+- Data minimization is reflected in FR-002 and the Ticket entity: T008 approved not persisting summaries, and T012/T023 must preserve that exclusion.
 
 ## Recommended Follow-Up
 
-1. Resolve T008 while continuing low-risk foundation work; approve T009 before domain-level implementation.
-2. Add explicit tasks for the data model, API contracts, Atlassian API research, configuration schema, and retention enforcement.
-3. Add a conditional task to remove or repurpose legacy CSV placeholders if T008 confirms the CSV/Power BI replacement.
-4. Correct the Phase 1/2 and Phase 3 task dependencies so the graph matches the plan.
-5. Approve measurable usability/performance targets or mark them out of scope before T033.
+1. Proceed with implementation in dependency order; T008/T009 are complete. T012 is now unblocked by the approved specification and completed database setup.
+2. Deliver the data model, API contracts, Atlassian research, configuration schema, and retention enforcement as acceptance outputs of T012, T018, T021, T014, and T022 respectively.
+3. Enforce Phase 1-before-Phase 2 and sequential feature-slice dependencies in `tasks.md`.
+4. Agree quality targets at T033 and retire/repurpose legacy CSV placeholders at T034 only after web replacement acceptance.

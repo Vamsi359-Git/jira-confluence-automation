@@ -8,7 +8,7 @@
 
 This review evaluates the dashboard application in `apps/` and `packages/`, its configuration, and Docker setup. The standalone Python utilities are noted where relevant but are not treated as integrated dashboard features.
 
-**Summary**: The repository builds and its current scaffold tests pass, but the dashboard is still a preview. The API dashboard/refresh routes, services, and Atlassian clients are empty; the pages contain placeholders; there is no reporting schema or migration. Consequently, most functional requirements are not implemented and cannot be behaviorally verified. T007's refresh policy is now approved, but its code remains unimplemented.
+**Summary**: The repository builds and its current scaffold tests pass, but the dashboard is still a preview. The API dashboard/refresh routes, services, and Atlassian clients are empty; the pages contain placeholders; there is no reporting schema or migration. Consequently, most functional requirements are not implemented and cannot be behaviorally verified. T007's refresh policy and T008/T009's configuration, retention, and first-release scope decisions are approved, but the corresponding behavior remains unimplemented.
 
 **Status meanings**: “Implemented” describes code in the current dashboard; “Works” is based on behavior exercised by tests or directly observable in the implementation. A passing build is not evidence that a feature works.
 
@@ -21,12 +21,12 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 
 ## Triage and disposition
 
-- **Real implementation gaps**: Every incomplete user-story scenario (US1-AS1–AS3, US2-AS1–AS4, US3-AS1–AS4, and US4-AS1–AS4) and every FR-001–FR-020 row marked No, Partial, or Not verifiable. Partial UI copy and standalone CSV utilities do not satisfy the integrated web-app requirements.
+- **Real implementation gaps**: Every incomplete user-story scenario (US1-AS1–AS3, US2-AS1–AS4, US3-AS1–AS4, and US4-AS1–AS4) and every FR-001–FR-021 row marked No, Partial, or Not verifiable. Partial UI copy and standalone CSV utilities do not satisfy the integrated web-app requirements.
 - **Real verification gaps**: NFR-002–NFR-005 where marked No/Partial, SC-001–SC-008, and the listed edge cases. Add fixture/API/UI tests with the feature that implements each behavior; these criteria are not separate feature implementations.
 - **Already implemented**: NFR-001's technology scaffold and the basic API health/error and frontend route behavior described in the verification results. No feature behavior is considered complete based on a passing build alone.
-- **Out of scope (provisional)**: The specification assumes CSV delivery and continued Power BI support are excluded. T008 still requires product-owner confirmation before retiring or repurposing the legacy CSV components. Proactive refresh-failure notifications are excluded from the first release; operations owns alert routing in the runbook. The standalone Python utilities are not integrated dashboard requirements.
+- **Out of scope (approved)**: CSV delivery/export and continued Power BI support; ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, separate reopened-ticket analytics, and response/resolution duration statistics outside the approved SLA measures; proactive refresh-failure notifications. Legacy CSV components may be retired or repurposed only after the web replacement is accepted. The standalone Python utilities are not integrated dashboard requirements.
 - **Nice-to-have**: None of the listed unchecked requirements is merely cosmetic polish. Visual refinements beyond the required feature states can wait until functional behavior exists.
-- **Implementation gate**: T007 is approved. T008 (configuration ownership, retention, migration/first-release scope, and ticket-summary handling) remains open, and T009 depends on T001–T008. Do not encode schema, retention, or migration assumptions before those decisions are recorded and the specification is approved.
+- **Implementation gate**: T001-T009 are complete and the specification is approved for implementation. Continue in task/dependency order. Atlassian API/permission research is assigned to T021, and supported browsers/devices plus measurable accessibility/performance/availability targets must be agreed before T033 acceptance.
 
 ## User-story acceptance scenarios
 
@@ -72,6 +72,7 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 | FR-018: Resolved state requires resolution and resolution date | No | No Jira state classifier; legacy CSV metrics rely on an `is_resolved` field. |
 | FR-019: Attribute resolution to assignee at latest resolved transition | No | No issue-history retrieval or resolution-time assignee attribution. |
 | FR-020: UTC reporting time zone | No | No app date processing or UTC trend buckets. |
+| FR-021: Retention/purge rules for reporting records, roster history, refresh metadata, and backups | No | No reporting-store retention or purge behavior exists; schema and refresh persistence are not implemented. |
 
 ## Non-functional requirements
 
@@ -113,4 +114,4 @@ This review evaluates the dashboard application in `apps/` and `packages/`, its 
 
 ## Overall conclusion
 
-The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses and rendering three placeholder routes. The most important implementation gaps are source configuration and clients, reporting schema/persistence, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007's refresh policy is approved but not implemented; T008 remains open, so retention/configuration/migration work and T009 approval are still gated.
+The current implementation is a passing **application scaffold**, not a working analytics dashboard. The tested behavior is limited to API liveness/readiness/error responses and rendering three placeholder routes. The most important implementation gaps are source configuration and clients, reporting schema/persistence, retention, refresh orchestration, metric/filter logic, SSO/authorization, and team-view suppression. T007/T008 policies are approved but not implemented; T009 is complete, so implementation may proceed in task/dependency order.

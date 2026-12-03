@@ -2,7 +2,7 @@
 
 **Inputs**: [Implementation plan](./plan.md), [feature specification](./specification.md), [clarification review](./clarify.md), and [project constitution](./constitution.md)
 
-**Status**: Draft task breakdown. Tasks that depend on unresolved product decisions must not start until those decisions are recorded in the specification.
+**Status**: Approved task breakdown. T001-T009 decisions/specification are complete; implementation work proceeds in dependency order.
 
 **Task format**: Each unchecked item is one deliverable with a title, description, acceptance criteria, and explicit dependencies. Dependency ranges are inclusive. Tasks are ordered by dependency; implementation slices in Phase 3 are completed and accepted one at a time.
 
@@ -74,23 +74,25 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - It requires sanitized server-side failure logs and explicitly defers proactive notifications and alert routing to operations/runbook ownership.
   - **Outcome**: Approved refresh schedule, overlap, completion, retry, freshness, and notification-scope rules are recorded under T007 in `spec/specification.md` and clarification findings 10-11.
 
-- [ ] **T008** Confirm configuration, retention, and migration scope.
+- [x] **T008** Confirm configuration, retention, and migration scope.
   - **Description**: Decide who maintains non-secret configuration, how long data is retained, and whether the web app replaces CSV/Power BI.
   - **Dependencies**: None.
   - **Acceptance criteria**:
-    - The specification defines who owns non-secret configuration and how invalid configuration is reported.
-    - It confirms whether the team size of 10 is fixed or roster-driven/configurable.
-    - Data retention and deletion rules cover reporting records and refresh metadata.
-    - The product owner confirms whether React/PostgreSQL replace CSV/Power BI and approves the first-release exclusions.
-    - Ticket summary persistence is removed or justified by an approved user need.
+    - An operator maintains deployment-managed `config/config.yaml`; startup validation fails closed with field-specific actionable feedback; there is no in-app config editor and secrets remain in environment variables.
+    - The effective-dated roster is authoritative; 10 is a planning size, not a hard cap.
+    - Historical reporting records and no-longer-needed roster history are purged outside the rolling 90-day window; open in-scope tickets remain in the current snapshot only while open/in scope; refresh metadata is retained for 90 days; backups expire no later than their contained records.
+    - React/PostgreSQL replaces Power BI/generated CSVs for the first release; CSV export and continued Power BI support are excluded, with legacy CSV placeholders retired or repurposed only after replacement acceptance.
+    - Ticket summaries are not persisted; the first-release exclusions from Module 08 are explicit.
+  - **Outcome**: Approved configuration ownership, roster size, retention, migration, summary, and scope-exclusion rules are recorded under T008 in `spec/specification.md` and clarification findings 12-16 and 19.
 
-- [ ] **T009** Update and approve the feature specification.
+- [x] **T009** Update and approve the feature specification.
   - **Description**: Incorporate approved decisions into the feature specification and make its scope and acceptance criteria implementation-ready.
   - **Dependencies**: T001-T008.
   - **Acceptance criteria**:
-    - Approved decisions are recorded in `spec/specification.md`.
-    - Blocking `[NEEDS CLARIFICATION]` markers are resolved or explicitly deferred with an agreed implementation boundary.
-    - User stories, requirements, and success criteria are consistent with the decisions.
+    - Approved decisions T001-T008 are recorded consistently in `spec/specification.md`.
+    - No blocking product clarifications remain; Atlassian API research and measurable quality targets are explicitly deferred to T021 and T033 before source integration/final acceptance.
+    - User stories, functional/non-functional requirements, entities, retention, and first-release exclusions are consistent.
+  - **Outcome**: The specification is approved for implementation; deferred plan/acceptance items remain explicit and are not assumed as completed requirements.
 
 ## Phase 1: Backend Setup (Database and API Skeleton)
 
@@ -115,7 +117,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
   - **Dependencies**: T009, T011.
   - **Acceptance criteria**:
     - A versioned migration tool is configured and its usage is documented.
-    - The initial schema reflects approved entities, stable keys, relationships, and retention rules.
+    - The initial schema reflects approved entities, stable keys, relationships, and retention rules, and does not persist ticket summaries.
     - A clean database can be migrated successfully, and migration failure is surfaced.
 
 - [x] **T013** Complete the Express API skeleton.
@@ -130,7 +132,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
   - **Description**: Validate server configuration and ensure Atlassian credentials are only available to server-side code.
   - **Dependencies**: T010.
   - **Acceptance criteria**:
-    - Required non-secret configuration is validated at startup with actionable errors.
+    - Required non-secret configuration is loaded from `config/config.yaml` and validated at startup with field-specific actionable errors; invalid configuration fails closed.
     - Atlassian credentials are read only by the backend from environment variables.
     - `.env.example` contains placeholders only, local secret files are ignored, and credentials are absent from logs.
 
@@ -162,15 +164,16 @@ These are decision tasks, not an additional implementation phase. Backend and fr
 
 - [ ] **T018** Establish the frontend API-client boundary.
   - **Description**: Connect browser features to the Express API through typed shared contracts, without direct Atlassian calls.
-  - **Dependencies**: T013, T016.
+  - **Dependencies**: T013, T015, T016.
   - **Acceptance criteria**:
     - Frontend requests use `apps/web/src/api/` and shared contracts from `packages/shared/`.
+    - Shared request/response contracts are defined for overview metrics, people metrics, team aggregates, refresh status, and errors before feature APIs are implemented.
     - Source-system URLs and Atlassian credentials are not used in browser code.
     - API failure responses are surfaced to the UI rather than converted to success-shaped empty data.
 
 - [ ] **T019** Add shared UI state and filter placeholders.
   - **Description**: Create reusable UI states and placeholder filter controls for later feature slices.
-  - **Dependencies**: T017.
+  - **Dependencies**: T015, T017.
   - **Acceptance criteria**:
     - Reusable loading, empty, error, stale-data, and access-denied states are available.
     - Date, priority, and person filter placeholders can be rendered on their appropriate routes.
@@ -198,6 +201,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
     - HTTP 429 responses respect `Retry-After` and retries are bounded.
     - External responses are validated and transformed through explicit field allowlists.
     - Fixture tests cover pagination, rate limits, malformed responses, missing fields, and source failures.
+    - Before implementation, verify current Jira/JSM/Confluence API behavior, least-privilege permissions, request-volume assumptions, cache/invalidation needs, and measured refresh duration for expected use; document findings without inventing stakeholder quality targets.
     - Required Atlassian permissions are documented and limited to the approved read-only data needs.
 
 - [ ] **T022** Implement refresh orchestration and safe publication.
@@ -209,6 +213,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
     - A failed or partial source run leaves the last complete dataset available and records an unsuccessful outcome.
     - Refresh status supports the approved current, stale, unavailable, and failed states.
     - The approved daily schedule can be exercised deterministically in tests.
+    - Expired reporting rows, no-longer-needed roster history, and refresh-attempt metadata are purged according to FR-021; tests verify the 90-day boundaries.
 
 ### Feature slice 1: Jira ticket overview
 
@@ -239,7 +244,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
 - [ ] **T025** Implement JSM SLA retrieval and persistence.
   - **Story**: US1, US4.
   - **Description**: Retrieve relevant JSM SLA measurements and persist them against their Jira tickets.
-  - **Dependencies**: T002, T021-T023.
+  - **Dependencies**: T002, T021-T024.
   - **Acceptance criteria**:
     - Relevant SLA measurements are retrieved and linked to their tickets.
     - Stored fields match the approved allowlist and stable keys prevent duplicates.
@@ -260,7 +265,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
 - [ ] **T027** Implement Confluence event retrieval and persistence.
   - **Story**: US2, US4.
   - **Description**: Collect and store the approved page creation, edit, and comment events from configured Confluence spaces.
-  - **Dependencies**: T005, T012, T021, T022.
+  - **Dependencies**: T005, T012, T021, T022, T026.
   - **Acceptance criteria**:
     - Version 1 creates one `page_created` event and each later version creates one `page_edited` event using the version timestamp and author, deduplicated by page ID and version number.
     - Each source-returned comment and reply creates one event using its original creation timestamp and author; edits create no event, previously collected events survive later deletion, and comment IDs prevent duplicates.
@@ -327,7 +332,7 @@ Complete each feature slice and its acceptance tests before moving to the next. 
     - Each user story's independent test and acceptance scenarios pass.
     - Date, priority, and person filter results match the approved fixtures.
     - Empty, stale, unavailable, and failed-refresh states are verified.
-    - Agreed accessibility, supported-browser, and performance targets pass.
+    - Supported browsers/devices and measurable accessibility, performance, and availability targets are agreed before acceptance and pass.
 
 - [ ] **T034** Complete operations documentation and release review.
   - **Description**: Prepare operating and release documentation and confirm implementation traceability and stakeholder readiness.
@@ -335,12 +340,13 @@ Complete each feature slice and its acceptance tests before moving to the next. 
   - **Acceptance criteria**:
     - Configuration, secret provisioning, refresh schedule, monitoring, troubleshooting, backup/restore, and release steps are documented.
     - Every feature requirement maps to a passing test or documented operational check.
+    - After the web replacement is accepted, legacy CSV placeholders are retired or repurposed according to the approved first-release scope.
     - No blocking clarification remains and product/operations owners accept the release boundaries.
 
 ## Dependency and Sequencing Notes
 
 - T001-T009 resolve or record specification decisions. T010-T020 may proceed as scaffolding while decisions are pending; domain-specific schema and feature tasks depend on T009.
-- Phase 1 precedes Phase 2; Phase 2 precedes feature UI work in Phase 3.
+- Phase 1 verification (T015) gates remaining Phase 2 integration/state work (T018-T020); the already-completed package and route scaffolds (T016-T017) are retained as setup work. Phase 2 precedes feature UI work in Phase 3.
 - Phase 3 feature slices are intentionally sequential: Jira overview, SLA, Confluence activity, private people view, then team aggregate view.
 - Phase 4 depends on all feature slices. Do not treat successful compilation alone as acceptance.
 - All routine tests use synthetic or sanitized fixtures; production Atlassian credentials and production data are not test dependencies.

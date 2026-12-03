@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Draft - clarification required
+**Status**: Approved for implementation
 
 **Input**: Adapt the Module 08 Contributor Analytics Dashboard specification into a web application using the project's React 18, Vite, Node.js, Express, and PostgreSQL 15 via Docker baseline.
 
@@ -19,6 +19,13 @@ The application helps a Delivery Manager monitor delivery and SLA outcomes for a
 The application provides a delivery overview, an access-restricted per-person view, and a shareable team-level view. It collects a fixed rolling 90-day historical dataset, refreshes daily, and separately includes all currently open issues in the configured Jira scope for the current backlog. It supports filtering by date range, person where authorized, and ticket priority.
 
 This specification adopts the web-application direction in the project constitution. It assumes the React dashboard replaces Power BI as the primary user interface and PostgreSQL replaces generated CSV files as the application's reporting data store. This is an intentional change from the Module 08 source architecture; preserve its metric definitions, privacy constraints, and data-minimization requirements unless a reviewed requirement changes them.
+
+### First-release exclusions
+
+- CSV delivery/export and continued Power BI support; React/PostgreSQL is the first-release product.
+- Ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, and separate reopened-ticket analytics. Reopened-ticket state handling in T002 remains required.
+- Response/resolution duration statistics outside the two approved SLA measures.
+- Proactive refresh-failure notifications; show status in the dashboard and leave alert routing to operations/runbook ownership.
 
 ## User Scenarios & Testing
 
@@ -97,8 +104,8 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 ### Functional Requirements
 
-- **FR-001**: System MUST allow an operator to configure Jira and Confluence base URLs, the non-date Jira JQL scope, included Confluence spaces, and the team roster without placing secrets in that configuration. The historical reporting window MUST be fixed at 90 days and MUST NOT be operator-configurable.
-- **FR-002**: System MUST retrieve historical Jira tickets matching the configured non-date JQL scope when their `created` date or latest `resolutiondate` falls within the fixed rolling 90-day window. It MUST separately retrieve all issues classified as open under FR-018 that match the same JQL scope, regardless of age, for the current backlog. It MUST retain only the required ticket fields: issue key, short summary, priority, status, current assignee account ID, assignee account ID at the latest resolution, created date, latest `resolutiondate`, and resolved state derived from Jira's resolution and `resolutiondate` fields.
+- **FR-001**: System MUST allow an operator to maintain deployment-managed non-secret configuration in `config/config.yaml` for Jira and Confluence base URLs, the non-date Jira JQL scope, included Confluence spaces, and the effective-dated team roster. The API MUST validate configuration at startup and fail closed with a field-specific actionable error when it is invalid. The system MUST NOT provide an in-app configuration editor. Credentials MUST remain in server-side environment variables and MUST NOT be placed in this file. The historical reporting window MUST be fixed at 90 days and MUST NOT be operator-configurable.
+- **FR-002**: System MUST retrieve historical Jira tickets matching the configured non-date JQL scope when their `created` date or latest `resolutiondate` falls within the fixed rolling 90-day window. It MUST separately retrieve all issues classified as open under FR-018 that match the same JQL scope, regardless of age, for the current backlog. It MUST retain only the required ticket fields: issue key, priority, status, current assignee account ID, assignee account ID at the latest resolution, created date, latest `resolutiondate`, and resolved state derived from Jira's resolution and `resolutiondate` fields. It MUST NOT persist ticket summaries.
 - **FR-003**: System MUST retrieve JSM SLA measurements for relevant requests and retain the issue key, SLA name, goal duration, elapsed duration, breached state, and ongoing state.
 - **FR-004**: System MUST retrieve Confluence page creation, page edit, and comment activity for the configured spaces and reporting window. Page version 1 MUST produce one `page_created` event and each later version MUST produce one `page_edited` event, using the version timestamp and author. Each source-returned comment and reply MUST produce one `comment` event using its original creation timestamp and author; edits MUST NOT create new activity, and a previously collected event MUST remain if its comment is later deleted. Comments deleted before collection may be unavailable from the source. Page-version events MUST be deduplicated by page ID and version number; comment events MUST be deduplicated by comment ID. Retain only the activity date, person ID, activity type, page ID, space key, and stable event key needed for deduplication.
 - **FR-005**: System MUST use an effective-dated team roster to map Atlassian account IDs to display names and determine membership on each event date. The roster entry active on the event date MUST supply the display name and membership status. Roster changes MUST apply from their effective date without changing historical attribution; events from members who later leave MUST remain attributed in the 90-day history. Events without a roster match active on the event date MUST be excluded from per-person and team totals and reported only as an aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
@@ -117,6 +124,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **FR-018**: System MUST classify a ticket as resolved only when Jira's resolution field is non-null and `resolutiondate` is present; otherwise it MUST classify the ticket as open. Jira status labels alone MUST NOT override this rule. A reopened ticket whose resolution is cleared remains open until resolution is set again.
 - **FR-019**: System MUST attribute each currently resolved ticket to the assignee recorded at its latest transition into a resolved state in Jira issue history. Throughput counts each ticket once, using its latest `resolutiondate`; the transition actor and current assignee MUST NOT be substituted for the assignee at resolution.
 - **FR-020**: System MUST use UTC as the reporting time zone for date filters, activity dates, and daily trend buckets.
+- **FR-021**: System MUST retain historical Jira, SLA, and Confluence reporting records only while they are required for the fixed rolling 90-day reporting window. It MUST retain each in-scope open Jira issue in the current-backlog snapshot regardless of age only while it remains open and in scope. After an issue is no longer open or in scope, it MUST be retained only while it qualifies for the 90-day historical dataset under FR-002, then purged. It MUST purge expired Confluence activity and roster-history entries no longer needed for retained events. It MUST retain refresh-attempt metadata for 90 days, then purge it. Backups MUST expire no later than the records they contain.
 
 ### Non-Functional Requirements and Constraints
 
@@ -128,11 +136,12 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 ### Key Entities
 
-- **Ticket**: A Jira issue in scope, identified by issue key and containing only the approved summary, priority, status, current assignee, assignee at latest resolution, created/resolved dates, and resolved state.
+- **Ticket**: A Jira issue in scope, identified by issue key and containing only the approved priority, status, current assignee, assignee at latest resolution, created/resolved dates, and resolved state; summaries are not persisted.
 - **SLA Measurement**: A named SLA goal and its elapsed duration, breach state, and ongoing state for a ticket.
 - **Team Member**: An effective-dated roster entry mapping an Atlassian account ID to a display name and membership interval.
 - **Confluence Activity**: A page-version or comment-creation event identified by a stable event key and containing only its timestamp, original author, activity type, page ID, and space key.
 - **Reporting Window**: The fixed rolling 90-day interval used for historical data collection and dashboard filtering; current backlog is a separate snapshot of all in-scope open issues regardless of age.
+- **Refresh Attempt**: A refresh run identified by its start/completion timestamps, status, and permitted aggregate diagnostics; retain for 90 days without raw source responses, credentials, or account IDs.
 
 ## Success Criteria
 
@@ -194,18 +203,28 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - Show the last complete refresh timestamp and latest attempt status. Mark the data stale when the last complete refresh is more than 24 hours old; report a failed attempt while preserving the previous complete dataset.
 - Show refresh status in the dashboard and record sanitized server-side failure logs. The first release MUST NOT send proactive failure notifications; alert routing is owned by operations and documented in the runbook.
 
+### T008 - Configuration, retention, and first-release scope (approved 2026-12-03)
+
+- An operator maintains deployment-managed non-secret configuration in `config/config.yaml`. Validate it at API startup and fail closed with a field-specific actionable error; provide no in-app configuration editor. Keep credentials in server-side environment variables.
+- The effective-dated roster is authoritative and roster-driven; 10 is the current planning size, not a hard limit.
+- Retain historical Jira/SLA/Confluence records only for the rolling 90-day reporting window. Keep all in-scope open issues in the current-backlog snapshot regardless of age only while they remain open and in scope; after closure, retain a ticket only while it still qualifies for the 90-day historical data. Purge expired reporting rows and roster history no longer needed by retained events. Retain refresh-attempt metadata for 90 days. Backups must expire no later than the records they contain.
+- Do not persist ticket summaries unless a future approved user story requires them.
+- React/PostgreSQL replaces Power BI and generated CSVs for the first release. CSV export and continued Power BI support are excluded. Retire or repurpose legacy CSV components only after the web replacement is accepted.
+- Exclude ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, separate reopened-ticket analytics, and response/resolution duration statistics outside the approved SLA measures. Reopened-ticket state handling remains required under T002.
+
 ## Assumptions
 
-- The team consists of 10 people. Only users authorized for the Delivery Manager role may access individual-level views.
+- The team is roster-driven; 10 is the current planning size, not a hard limit. Only users authorized for the Delivery Manager role may access individual-level views.
 - Jira/JSM and Confluence are Atlassian Cloud services using the account email and API token provided through environment variables.
-- Jira filter, Confluence spaces, team roster, and service URLs are supplied as non-secret configuration.
+- Jira filter, Confluence spaces, roster, and service URLs are supplied in operator-maintained `config/config.yaml` as non-secret configuration.
 - Historical data uses a fixed rolling 90-day window; dashboard date filters can select a 30-day range within it. Current backlog includes all in-scope open issues regardless of age.
 - The React application replaces Power BI as the primary dashboard, and PostgreSQL replaces the generated CSV files as the application's reporting store. CSV delivery or continued Power BI support is out of scope unless explicitly added.
 - The application preserves Module 08 metric scope and privacy requirements; any changed metric definition requires clarification and approval.
 - The project constitution's technology baseline is binding; implementation and deployment details will be specified in the plan.
 
-## Open Clarifications
+## Deferred Plan and Acceptance Items
 
-Resolve the following before finalizing the plan:
+The following non-blocking items must be resolved at the indicated implementation/acceptance tasks:
 
-1. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)
+1. Verify Atlassian permissions, API behavior, expected request volume, and refresh duration before source-client implementation (T021).
+2. Agree supported browsers/devices and measurable accessibility, performance, and availability targets before final acceptance (T033).

@@ -2,13 +2,13 @@
 
 **Reviewed**: 2026-12-03
 
-**Status**: Historical review. Finding 1 was resolved by T001; Findings 2 and 3 and the state mapping in Finding 4 were resolved by T002. T003 resolved issue selection and the 90-day window in Findings 4 and 5; T004 resolved date and filter semantics in Findings 7 and 8; T005 resolved event rules in Finding 9 and roster attribution in Finding 13. Findings 6, 10-12, and 14-19 remain open; T008 still needs to confirm whether the team size of 10 is fixed or descriptive.
+**Status**: Historical review. All P0/P1 findings are resolved by T001-T008. Findings 17-18 are non-blocking plan/acceptance items deferred to T021 and T033.
 
 **Documents reviewed**: [Project constitution](./constitution.md), [feature specification](./specification.md), and the referenced [Module 08 source specification](../work/module03-task/project_spec.md) for traceability.
 
 ## Assessment
 
-The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, reporting-window policy, date/filter semantics, Confluence event rules, team-view privacy controls, and refresh behavior were unresolved; T001-T007 have since approved those decisions. T008 remains open before its dependent schema, retention, and migration work can start.
+The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. T001-T008 have resolved the product decisions recorded in this review. The specification is approved for implementation; API/source research and measurable quality targets remain tracked at T021 and T033.
 
 ## P0 - Resolve Before Implementation
 
@@ -118,6 +118,8 @@ A rolling 90-day collection/filter window does not say whether older rows are de
 
 **Clarify**: Define how long each stored data category is retained and how records outside the window are purged or archived. Confirm whether the 90-day limit applies to storage, dashboard queries, or both.
 
+**Resolution (T008, approved 2026-12-03)**: Keep historical Jira/SLA/Confluence records only while required by the rolling 90-day window. Retain all in-scope open tickets regardless of age only while they remain open and in scope; after closure or leaving scope, retain them only if still eligible for the historical window. Purge expired reporting rows and roster history no longer needed by retained events. Retain refresh-attempt metadata for 90 days. Backups expire no later than their contained records.
+
 ### 13. Roster and unmapped identities
 
 **References**: Source specification F7 and `team.csv`; FR-001 and FR-005.
@@ -126,7 +128,7 @@ FR-005 prevents silent attribution but does not say whether an unmapped user's a
 
 **Resolution (T005, approved 2026-12-03)**: Use the effective-dated roster entry active on the event date for both display-name mapping and membership. Preserve historical events for members who later leave. Exclude events without an eligible roster match from per-person and team totals; report only an aggregate count in restricted refresh diagnostics, without account IDs or silent reassignment.
 
-**Remaining (T008)**: Confirm whether the team size of 10 is fixed or descriptive.
+**Resolution (T008, approved 2026-12-03)**: The effective-dated roster is authoritative and roster-driven; 10 is the current planning size, not a hard limit.
 
 ### 14. Configuration ownership and validation
 
@@ -136,6 +138,8 @@ The feature introduces an "operator" and configurable URLs, JQL, spaces, roster,
 
 **Clarify**: Decide whether configuration is edited in a protected interface or by deployment-time files/environment settings; specify who can change it, how changes are validated, and what happens when validation fails. Keep secrets separate from non-secret configuration.
 
+**Resolution (T008, approved 2026-12-03)**: An operator maintains deployment-managed non-secret configuration in `config/config.yaml`. The API validates it at startup and fails closed with a field-specific actionable error. There is no in-app configuration editor; credentials remain in server-side environment variables.
+
 ### 15. Justification for storing ticket summaries
 
 **References**: Constitution, Core Principles 2-3; FR-002 and FR-014.
@@ -143,6 +147,8 @@ The feature introduces an "operator" and configurable URLs, JQL, spaces, roster,
 FR-002 stores a short ticket summary, but no user story, displayed metric, or acceptance scenario uses it. Summaries can contain personal or sensitive information. Retaining them without a defined need conflicts with the constitution's data-minimization principle.
 
 **Clarify**: Remove `summary` from the persisted dataset unless a specific approved user journey requires it; if retained, define its use, exposure, and retention.
+
+**Resolution (T008, approved 2026-12-03)**: Do not persist ticket summaries unless a future approved user story requires them. FR-002 and the Ticket entity now exclude summaries.
 
 ### 16. Scope exclusions from Module 08
 
@@ -152,6 +158,8 @@ The new spec says to preserve Module 08 metric scope but does not restate its ex
 
 **Clarify**: Carry these exclusions into the feature scope, or explicitly approve any that should now be included.
 
+**Resolution (T008, approved 2026-12-03)**: Exclude ticket-to-knowledge linking, documentation freshness checks, backlog-ageing metrics, separate reopened-ticket analytics, and response/resolution duration statistics outside the approved SLA measures. Reopened-ticket state handling remains required under T002. Proactive refresh-failure notifications are also excluded from the first release under T007.
+
 ## P2 - Specify in the Plan or Supporting Requirements
 
 ### 17. Integration capacity and source permissions
@@ -160,7 +168,7 @@ The new spec says to preserve Module 08 metric scope but does not restate its ex
 
 The source specification calls out one SLA request per ticket and Confluence version-history requests as potential API-cost and latency risks. The feature spec does not define supported data volume, refresh completion expectations, caching behavior, or required Atlassian permissions.
 
-**Clarify in the plan**: Document least-privilege Jira/JSM and Confluence scopes, request-volume assumptions, cache/invalidation strategy if used, and measured refresh duration for the expected team/project size. Do not invent a performance target without stakeholder input.
+**Deferred to T021**: Verify least-privilege Jira/JSM and Confluence permissions, API behavior, request-volume assumptions, cache/invalidation strategy if used, and measured refresh duration for the expected team/project size before source-client implementation. Do not invent a performance target without stakeholder input.
 
 ### 18. User experience and quality targets
 
@@ -168,7 +176,7 @@ The source specification calls out one SLA request per ticket and Confluence ver
 
 There are no measurable targets for page load, refresh completion, supported browsers/devices, accessibility, or availability. The current success criteria focus on fixture correctness and do not establish these operational qualities.
 
-**Clarify with stakeholders**: Decide whether these are in scope for the first release and set targets where required. Technical deployment details and implementation choices belong in the plan.
+**Deferred to T033**: Agree supported browsers/devices and measurable accessibility, performance, and availability targets before final acceptance. Do not invent targets without stakeholder input.
 
 ### 19. Architecture migration confirmation
 
@@ -178,11 +186,13 @@ The specification assumes PostgreSQL and the React dashboard replace the CSV/Pow
 
 **Confirm**: The product owner accepts the web dashboard as the primary output and does not require CSV exports or continued Power BI compatibility.
 
+**Resolution (T008, approved 2026-12-03)**: React/PostgreSQL replaces Power BI/generated CSVs for the first release; CSV export and continued Power BI support are excluded. Retire or repurpose legacy CSV placeholders only after the web replacement is accepted.
+
 ## Suggested Resolution Order
 
 1. Confirm application roles, authentication, and what "shareable" means (T001 approved).
 2. Approve metric formulas and attribution rules (T002 approved).
 3. Define historical ticket selection, current-backlog scope, and the 90-day window (T003 approved).
 4. Define date/filter behavior (T004 approved).
-5. Resolve Confluence event counting and roster behavior (T005 approved), team-view privacy (T006 approved), refresh behavior (T007 approved), and configuration, retention, and migration scope (T008).
-6. Finalize any remaining measurable quality targets before implementation acceptance.
+5. Resolve Confluence event counting and roster behavior (T005 approved), team-view privacy (T006 approved), refresh behavior (T007 approved), and configuration, retention, and migration scope (T008 approved).
+6. Verify source permissions/API behavior before client implementation (T021) and agree quality targets before final acceptance (T033).
