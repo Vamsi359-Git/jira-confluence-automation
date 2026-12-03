@@ -36,13 +36,14 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - The current backlog includes all in-scope open issues regardless of age, including unchanged older tickets.
   - **Outcome**: Approved rules are recorded in `spec/specification.md` under FR-001, FR-002, and FR-006.
 
-- [ ] **T004** Approve date and filter semantics.
+- [x] **T004** Approve date and filter semantics.
   - **Description**: Specify date interpretation, trend grouping, and the effect of each filter on each dashboard metric.
   - **Dependencies**: None.
   - **Acceptance criteria**:
     - The specification defines reporting time zone, date-boundary behavior, and trend bucket size.
     - It defines which metrics respond to date, priority, and person filters on each view.
     - It states whether current backlog is a current-state value independent of the selected historical date range.
+  - **Outcome**: Approved UTC, date-range, SLA inclusion, filter-matrix, and current-backlog behavior is recorded in `spec/specification.md` under FR-010, FR-017, and FR-020.
 
 - [ ] **T005** Define Confluence events and roster attribution.
   - **Description**: Decide which Confluence actions count as activity and how authors map to current and historical roster entries.

@@ -33,7 +33,7 @@ As the Delivery Manager, I want a single overview of SLA compliance, ticket flow
 **Acceptance Scenarios**:
 
 1. **Given** a successful refresh with tickets and SLA data, **When** an authorized Delivery Manager opens the overview, **Then** the page shows SLA compliance, created-versus-resolved volume over time, and the current open-ticket count.
-2. **Given** a selected date range within the available reporting window, **When** the Delivery Manager applies it, **Then** the time-based ticket and SLA results reflect that range.
+2. **Given** a selected date range within the available reporting window, **When** the Delivery Manager applies it, **Then** time-based ticket, SLA, and Confluence results follow the approved date-filter rules in FR-010 and FR-017.
 3. **Given** the selected range contains no matching records, **When** the overview is displayed, **Then** it shows an explicit empty state and does not present an invalid percentage or stale result as current.
 
 ### User Story 2 - Review individual contributions privately (Priority: P2)
@@ -63,7 +63,7 @@ As an authenticated organization user, I want a shareable team view so I can und
 
 1. **Given** a successful refresh, **When** an authenticated organization user opens the team view, **Then** it shows team-level aggregates for the configured date range and priority.
 2. **Given** the team view, **When** data is returned to the browser, **Then** it contains no per-person metrics or Atlassian account identifiers.
-3. **Given** the team view, **When** an authenticated organization user filters by date range or ticket priority, **Then** the displayed aggregates reflect those filters without exposing individual records.
+3. **Given** the team view, **When** an authenticated organization user filters by date range or ticket priority, **Then** each compatible aggregate reflects the filter without exposing individual records; priority applies only to Jira metrics.
 
 ### User Story 4 - Keep dashboard data current (Priority: P1)
 
@@ -104,17 +104,17 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **FR-007**: System MUST handle API pagination and HTTP 429 responses, respect `Retry-After`, and use bounded retries. A refresh MUST report failures that could make the resulting data incomplete.
 - **FR-008**: System MUST display SLA compliance, created-versus-resolved ticket volume over time, and current open-ticket count on the delivery overview. Created-ticket counts MUST use Jira's created date. Resolved-ticket counts MUST use Jira's latest `resolutiondate` and count each issue at most once; an issue reopened by clearing its resolution is open and is not counted as resolved again until re-resolved.
 - **FR-009**: System MUST display ticket resolutions per person and Confluence page-created, page-edited, and comment activity per person only in the restricted people view. A resolved ticket MUST be attributed to the assignee recorded at its latest transition into a resolved state in Jira issue history, not to the current assignee or transition actor.
-- **FR-010**: System MUST provide date-range and priority filters. The restricted people view MUST additionally provide a person filter. Filters MUST operate within the available 90-day data window.
+- **FR-010**: System MUST interpret selected start and end dates as inclusive UTC calendar dates, using the timestamp interval from start-of-start-date inclusive to start-of-day-after-end-date exclusive. Ticket trends MUST use daily UTC buckets. The date filter MUST apply to created-ticket counts by `created`, resolved-ticket counts by latest `resolutiondate`, and Confluence events by activity date. SLA date filtering MUST use the ticket's `created` date as specified in FR-017. Priority MUST filter Jira ticket metrics, including current backlog, but MUST NOT filter Confluence activity. In the restricted people view, the person filter MUST match the assignee at latest resolution for ticket-throughput metrics and the event author for Confluence metrics. The team view MUST NOT provide a person filter. Current backlog MUST represent current state independent of the selected date range, while still responding to priority. All filters MUST operate within the available 90-day historical window where applicable.
 - **FR-011**: System MUST authenticate application users through organization SSO using OIDC or SAML, separately from the backend's Atlassian API authentication. The private people view and its underlying data MUST be accessible only to users authorized for the Delivery Manager role. Role authorization MUST use trusted organization identity or group information mapped by server-side configuration; the application MUST NOT trust role information supplied by browser requests.
 - **FR-012**: System MUST provide a shareable team view containing team-level aggregates only. The view MUST be accessible to authenticated organization users. A shared URL MUST NOT bypass SSO authentication or the team-view access rules.
 - **FR-013**: System MUST label activity and throughput figures as context and MUST NOT present them as performance rankings or scores.
 - **FR-014**: System MUST NOT collect or persist Jira ticket descriptions, Confluence page bodies, or unrelated source-response fields.
 - **FR-015**: System MUST read Atlassian credentials from server-side environment variables and MUST NOT expose them to the browser, store them in application configuration, or write them to logs.
 - **FR-016**: System MUST preserve the last known complete dataset when a refresh fails, rather than replacing it with a partial dataset. The interface MUST distinguish unavailable or stale data from a successful current refresh.
-- **FR-017**: System MUST calculate SLA compliance using the `Time to first response` and `Time to resolution` SLA types. For each ticket and SLA type, it MUST use the active ongoing cycle when present; otherwise, it MUST use the latest completed cycle. An ongoing cycle meets its goal only when elapsed time is less than or equal to goal time at refresh; a completed cycle meets its goal only when it is not breached. A ticket is eligible for the denominator only when it has a valid measurement for both selected SLA types, is counted once, and is compliant only when both goals are met. Missing or incomplete measurements MUST be excluded from the denominator and reported separately. If no tickets are eligible, the dashboard MUST show an unavailable/"n/a" result rather than an invalid percentage.
+- **FR-017**: System MUST calculate SLA compliance using the `Time to first response` and `Time to resolution` SLA types. For each ticket and SLA type, it MUST use the active ongoing cycle when present; otherwise, it MUST use the latest completed cycle. An ongoing cycle meets its goal only when elapsed time is less than or equal to goal time at refresh; a completed cycle meets its goal only when it is not breached. When a date range is selected, a ticket's SLA measurements MUST be included only when its Jira `created` date falls within that range. A ticket is eligible for the denominator only when it has a valid measurement for both selected SLA types, is counted once, and is compliant only when both goals are met. Missing or incomplete measurements MUST be excluded from the denominator and reported separately. If no tickets are eligible, the dashboard MUST show an unavailable/"n/a" result rather than an invalid percentage.
 - **FR-018**: System MUST classify a ticket as resolved only when Jira's resolution field is non-null and `resolutiondate` is present; otherwise it MUST classify the ticket as open. Jira status labels alone MUST NOT override this rule. A reopened ticket whose resolution is cleared remains open until resolution is set again.
 - **FR-019**: System MUST attribute each currently resolved ticket to the assignee recorded at its latest transition into a resolved state in Jira issue history. Throughput counts each ticket once, using its latest `resolutiondate`; the transition actor and current assignee MUST NOT be substituted for the assignee at resolution.
-- **FR-020**: System MUST use a consistent reporting time zone for date filters and activity dates. The required time zone is **[NEEDS CLARIFICATION: not specified]**.
+- **FR-020**: System MUST use UTC as the reporting time zone for date filters, activity dates, and daily trend buckets.
 
 ### Non-Functional Requirements and Constraints
 
@@ -143,7 +143,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - **SC-005**: Automated authorization tests show that unauthorized users receive no individual-level records, while the team view contains only approved aggregate data.
 - **SC-006**: Stored reporting records contain none of the ticket-description or page-body fixture values.
 - **SC-007**: A failed or partial refresh does not replace the last complete dataset and is not presented as a successful current refresh.
-- **SC-008**: Each configured date and priority filter produces results matching the corresponding filtered fixture subset; the person filter is available only in the restricted people view.
+- **SC-008**: Date, priority, and person-filter results match the approved metric-specific fixture matrix in FR-010. Current backlog remains independent of date filtering and responds to priority filtering.
 
 ## Approved Decisions
 
@@ -161,6 +161,17 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 - Ticket creation uses Jira's `created` date. Resolution uses Jira's latest `resolutiondate`, counts each issue once, and attributes a currently resolved issue to its assignee at the latest transition into resolved state, recovered from issue history. Reopened issues are open until resolution is set again.
 - Jira's resolution field is authoritative for current state: a ticket is resolved only when resolution is non-null and a resolution date exists; otherwise it is open. Status labels alone do not override this rule.
 
+### T003 - Jira scope and reporting-window behavior (approved 2026-12-03)
+
+- Historical ticket data uses a fixed rolling 90-day window and includes issues matching the configured non-date JQL scope when their `created` date or latest `resolutiondate` is within that window. The reporting window is not operator-configurable.
+- Current backlog uses a separate query for all issues classified as open under FR-018 and matching the same non-date JQL scope, regardless of age. Retention and deletion for older open-ticket records remain subject to T008.
+
+### T004 - Date and filter semantics (approved 2026-12-03)
+
+- UTC is the reporting timezone. Selected start and end dates are inclusive UTC calendar dates, implemented as a timestamp interval from the start of the selected start date inclusive to the start of the day after the selected end date exclusive. Ticket trends use daily UTC buckets.
+- Date filtering uses Jira `created` for created-ticket counts and SLA inclusion, latest `resolutiondate` for resolved-ticket counts, and activity date for Confluence events.
+- Priority filters Jira ticket metrics, including current backlog, but not Confluence activity. The restricted people view's person filter matches the assignee at latest resolution for ticket throughput and the author for Confluence events; the team view has no person filter. Current backlog is current state, independent of date range, but responds to priority.
+
 ## Assumptions
 
 - The team consists of 10 people. Only users authorized for the Delivery Manager role may access individual-level views.
@@ -175,8 +186,7 @@ As the Delivery Manager, I want source data refreshed daily and safely repeatabl
 
 Resolve the following before finalizing the plan:
 
-1. Which reporting time zone, date boundaries, trend buckets, and filter rules apply, including how the selected date range applies to SLA compliance? (T004)
-2. How are Confluence events and roster changes/unmapped users handled? (T005)
-3. Which privacy controls are required for team aggregates? (T006)
-4. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
-5. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)
+1. How are Confluence events and roster changes/unmapped users handled? (T005)
+2. Which privacy controls are required for team aggregates? (T006)
+3. What refresh schedule, completeness, freshness, and partial-failure behavior is required? (T007)
+4. Who owns configuration, how long is data retained, and what is the approved migration/first-release scope? (T008)

@@ -2,13 +2,13 @@
 
 **Reviewed**: 2026-12-03
 
-**Status**: Historical review. Finding 1 was resolved by T001; Findings 2 and 3 and the state mapping in Finding 4 were resolved by T002. T003 resolved the issue-selection and 90-day-window questions in Findings 4 and 5. Remaining date-filter behavior is tracked by T004; other findings remain open.
+**Status**: Historical review. Finding 1 was resolved by T001; Findings 2 and 3 and the state mapping in Finding 4 were resolved by T002. T003 resolved issue selection and the 90-day window in Findings 4 and 5; T004 resolved date and filter semantics in Findings 7 and 8. Findings 6 and 9-19 remain open.
 
 **Documents reviewed**: [Project constitution](./constitution.md), [feature specification](./specification.md), and the referenced [Module 08 source specification](../work/module03-task/project_spec.md) for traceability.
 
 ## Assessment
 
-The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, and reporting-window policy were unresolved; T001-T003 have since approved those decisions. Date/filter semantics and other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
+The feature specification captures the core dashboard, privacy intent, stack, and refresh requirements. At the time of this review, the access model, metric definitions, ticket scope, reporting-window policy, and date/filter semantics were unresolved; T001-T004 have since approved those decisions. Other remaining clarifications still need resolution before their dependent implementation tasks can start. Several acceptance scenarios depend on those open rules and cannot yet produce unambiguous expected results.
 
 ## P0 - Resolve Before Implementation
 
@@ -28,7 +28,7 @@ The source defines compliance broadly as the share of tickets meeting their SLA 
 
 **Resolution (T002, approved 2026-12-03)**: Include `Time to first response` and `Time to resolution`. Count unique eligible tickets; both goals must have valid measurements and both must pass for the ticket to count as compliant. Prefer an active ongoing cycle over completed cycles, otherwise use the latest completed cycle; evaluate ongoing cycles against elapsed versus goal time at refresh and completed cycles by their breached flag. Exclude missing or incomplete measurements from the denominator and report them separately. Show `n/a` when no ticket is eligible.
 
-**Remaining**: The selected date range's effect on SLA compliance and the timestamp used for that filter are part of T004.
+**Resolution (T004, approved 2026-12-03)**: SLA measurements are included by the ticket's `created` date when a date range is selected; other date/filter behavior is defined in FR-010.
 
 ### 3. Ticket-resolution attribution and event counting
 
@@ -72,9 +72,9 @@ Removing names and Atlassian IDs does not guarantee that an aggregate is anonymo
 
 **References**: FR-008, FR-010, FR-020; NFR-005; SC-001 and SC-008.
 
-The date filter does not define inclusive/exclusive boundaries, the reporting time zone, or whether a 30-day range is a required selectable interval, a minimum range, or the only supported short range. T002 defines the created and resolved date fields and T003 defines historical ticket inclusion, but the ticket trend still has no bucket size (day, week, or month). The current-backlog card may not be historical at all, and the date-range effect on SLA compliance remains undefined.
+At the time of the review, the date filter did not define inclusive/exclusive boundaries, reporting time zone, trend bucket size, or the effect of date selection on the current-backlog card and SLA compliance. T002 and T003 have since defined the relevant ticket dates and historical ticket inclusion.
 
-**Clarify**: Define date boundaries and time zone, chart granularity, filter scope per metric, SLA date-range behavior, and whether current backlog remains a current-state value regardless of the selected range.
+**Resolution (T004, approved 2026-12-03)**: Use UTC and inclusive calendar dates, implemented as a start-inclusive/end-exclusive timestamp interval; group ticket trends by UTC day. Filter created tickets by `created`, resolved tickets by latest `resolutiondate`, SLA measurements by ticket `created`, and Confluence events by activity date. Current backlog is independent of date selection and responds to priority.
 
 ### 8. Filter behavior across metrics
 
@@ -83,6 +83,8 @@ The date filter does not define inclusive/exclusive boundaries, the reporting ti
 Priority is a ticket attribute, so its effect on Confluence-only activity is unclear. The person filter appears only in the private people view, while the source specification lists person as a slicer. It is not stated whether a person/date filter applies to every metric on a page or only to the compatible data source.
 
 **Clarify**: Specify filter scope per metric and page. For example, state whether priority filters affect ticket metrics only, whether a person's filter affects both ticket and Confluence metrics, and whether the team view intentionally has no person filter.
+
+**Resolution (T004, approved 2026-12-03)**: Priority filters Jira metrics only. The restricted people view's person filter matches the assignee at latest resolution for ticket throughput and the author for Confluence activity; the team view has no person filter.
 
 ### 9. Confluence event definitions
 
@@ -179,6 +181,6 @@ The specification assumes PostgreSQL and the React dashboard replace the CSV/Pow
 1. Confirm application roles, authentication, and what "shareable" means (T001 approved).
 2. Approve metric formulas and attribution rules (T002 approved).
 3. Define historical ticket selection, current-backlog scope, and the 90-day window (T003 approved).
-4. Resolve date/filter behavior and Confluence event counting.
-5. Define data retention and confirm the architecture migration and out-of-scope items.
-6. Finalize refresh operations, stale-data behavior, and remaining measurable quality targets.
+4. Define date/filter behavior (T004 approved).
+5. Resolve Confluence event counting and roster behavior (T005), team-view privacy (T006), refresh behavior (T007), and configuration, retention, and migration scope (T008).
+6. Finalize any remaining measurable quality targets before implementation acceptance.

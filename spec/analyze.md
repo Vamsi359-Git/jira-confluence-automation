@@ -19,7 +19,7 @@
 | T001 | Confirm application authentication and audience | Medium | **High** - an incorrect access model can expose individual data or make the product unusable | None |
 | T002 | Approve ticket and SLA metric definitions | High | **High** - incorrect implementation of the approved formulas can skew compliance and per-person attribution | None |
 | T003 | Resolve Jira scope and reporting-window behavior | High | **High** - failing to separate the 90-day history from the all-age backlog can omit old open tickets or miss tickets resolved during the window | None |
-| T004 | Approve date and filter semantics | Medium | **High** - inconsistent date boundaries or filters can make dashboard totals disagree | None |
+| T004 | Approve date and filter semantics | Medium | **High** - incorrect implementation of the approved UTC boundaries or filter matrix can make dashboard totals disagree | None |
 | T005 | Define Confluence events and roster attribution | High | **High** - version/comment events and identity changes can be miscounted or misattributed | None |
 | T006 | Approve team-view privacy controls | High | **High** - small groups and narrow filters may allow re-identification | None |
 | T007 | Define refresh, freshness, and failure behavior | High | **High** - unclear completeness rules can publish partial or stale data as current | None |
@@ -57,7 +57,7 @@ Prioritize by value and risk without bypassing prerequisites. "High gain" here m
 
 ### Start two tracks immediately
 
-1. **Decision track: T004-T008, then T009.** T001-T003 have been approved; resolve the remaining date/filter, event, privacy, refresh, configuration, retention, and migration decisions. Approve the consolidated specification in T009 only after T004-T008 are recorded.
+1. **Decision track: T005-T008, then T009.** T001-T004 have been approved; resolve the remaining event, privacy, refresh, configuration, retention, and migration decisions. Approve the consolidated specification in T009 only after T005-T008 are recorded.
 2. **Foundation track: T010, followed by T013, T011, and T014.** T010 is a medium-risk, high-gain workspace enabler. After it, prioritize T013 as the low-risk, high-gain API-skeleton quick win. T011 enables local database work; T014 is higher risk but high value and must be completed before source integrations. Complete T012 after T009 and T011, then T015 after all Phase 1 backend prerequisites.
 
 The decision track should proceed while setup work is underway; it should not be postponed until after scaffolding. Conversely, do not implement domain rules before T009 approves them.
@@ -79,7 +79,7 @@ The decision track should proceed while setup work is underway; it should not be
 
 ### Blocking decisions remain open
 
-The feature specification remains marked Draft. T001-T003 have approved the authentication/audience, ticket/SLA metric, ticket-scope, and reporting-window rules. T004-T008 remain open, including date/filter semantics, Confluence attribution, aggregate privacy, refresh behavior, configuration, and retention. T009 and dependent domain work must wait until those decisions are recorded.
+The feature specification remains marked Draft. T001-T004 have approved the authentication/audience, ticket/SLA metric, ticket-scope, reporting-window, and date/filter rules. T005-T008 remain open, including Confluence attribution, aggregate privacy, refresh behavior, configuration, and retention. T009 and dependent domain work must wait until those decisions are recorded.
 
 ### Reporting window and ticket scope (resolved by T003)
 
@@ -104,12 +104,12 @@ T003 fixes historical collection at a rolling 90 days, selects historical ticket
 ### Privacy and metric risks are represented but not fully testable yet
 
 - The team view's aggregate-only rule does not itself prevent inference from small counts or narrow filters. T006 and T030 appropriately call for privacy controls, but the specification needs a concrete suppression/filter rule before their acceptance tests can be written.
-- T002 now defines SLA formulas and ticket attribution; T024, T026, and T028 must verify those approved rules with fixtures and ensure issue-history attribution is available.
+- T002 and T004 now define SLA formulas, ticket attribution, and filter semantics; T024, T026, and T028 must verify those approved rules with fixtures and ensure issue-history attribution is available.
 - Data minimization is generally carried through the plan and tasks, but FR-002 still includes ticket summaries without an approved use. T008 must remove or justify this field before T012/T023 establish persistence.
 
 ## Recommended Follow-Up
 
-1. Resolve T004-T008 while continuing low-risk foundation work; approve T009 before domain-level implementation.
+1. Resolve T005-T008 while continuing low-risk foundation work; approve T009 before domain-level implementation.
 2. Add explicit tasks for the data model, API contracts, Atlassian API research, configuration schema, and retention enforcement.
 3. Add a conditional task to remove or repurpose legacy CSV placeholders if T008 confirms the CSV/Power BI replacement.
 4. Correct the Phase 1/2 and Phase 3 task dependencies so the graph matches the plan.
