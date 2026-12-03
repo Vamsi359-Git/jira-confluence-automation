@@ -165,7 +165,7 @@ These are decision tasks, not an additional implementation phase. Backend and fr
     - Each route renders a placeholder page and supports direct navigation.
     - Authentication-related UI does not imply authorization before the approved auth design is implemented.
 
-- [ ] **T018** Establish the frontend API-client boundary.
+- [x] **T018** Establish the frontend API-client boundary.
   - **Description**: Connect browser features to the Express API through typed shared contracts, without direct Atlassian calls.
   - **Dependencies**: T013, T015, T016.
   - **Acceptance criteria**:

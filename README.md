@@ -71,7 +71,7 @@ Start the frontend development server with:
 npm run dev:web
 ```
 
-Vite serves the frontend at `http://localhost:5173` by default. The current pages are UI placeholders; authentication, data access, and dashboard metrics are not implemented yet.
+Vite serves the frontend at `http://localhost:5173` by default and proxies `/api` requests to the Express API on port 3000. Browser API calls go through `apps/web/src/api/` and use runtime-validated contracts from `packages/shared/`; Atlassian credentials and source URLs remain server-side. The current pages and API route handlers are placeholders, so authentication and dashboard metrics are not implemented yet.
 
 ## Requirements
 
